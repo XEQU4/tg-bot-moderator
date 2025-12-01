@@ -1,0 +1,152 @@
+import logging
+import contextlib
+
+from aiogram import Router, F
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.fsm.context import FSMContext
+from aiogram.types import Message, CallbackQuery
+
+from app.config import config
+from app.db.methods.admins import add_admin, get_all_admin_ids
+from app.dispatcher import bot
+from app.filters.chat_filters import IsOwner
+from app.handlers.admin.owner.owner_basics_handling import clb_admins
+from app.keybords.admin_ikb import IKB
+from app.utils.fsm import AdminAdd
+from app.utils.sticker import del_sticker
+
+router = Router()
+router.message.filter(IsOwner())
+router.callback_query.filter(IsOwner())
+log = logging.getLogger(__name__)
+
+
+@router.callback_query(F.data == 'admin_add')
+async def clb_admin_add(query: CallbackQuery, state: FSMContext) -> None:
+    log.info(f"AdminAdd | owner={query.from_user.id} opened admin_add menu")
+
+    await del_sticker(query, state)
+    data = await state.get_data()
+    cancel_messages = data.get('cancel_messages', [])
+
+    text = ("🕵🏻‍♂️ Отправьте телеграм ID нового администратора. Например: \n\n"
+            "6861486479")
+    markup = await IKB.admin_add_menu()
+
+    msg = await query.message.edit_text(text=text, reply_markup=markup)
+
+    await state.set_state(AdminAdd.wait_admin_id)
+    await state.update_data(query_message_id_add_admin=msg.message_id)
+    cancel_messages.append(msg.message_id)
+    await state.update_data(cancel_messages=cancel_messages)
+
+
+@router.message(AdminAdd.wait_admin_id)
+async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
+    data = await state.get_data()
+    cancel_messages = data.get('cancel_messages', [])
+    query_message_id_add_admin: CallbackQuery = data.get('query_message_id_add_admin')
+    flag1 = False
+
+    if message.text is None or not message.text:
+        log.warning(f"AdminAdd | empty input | from={message.from_user.id}")
+
+        await message.delete()
+        msg = await message.answer(text="⚠️ Текст не обнаружен!")
+        cancel_messages.append(msg.message_id)
+        await state.update_data(cancel_messages=cancel_messages)
+        return None
+    try:
+        assert int(message.text)
+    except:
+        log.warning(f"AdminAdd | non-numeric value | from={message.from_user.id} | value={message.text!r}")
+
+        await message.delete()
+        msg = await message.answer(text="⚠️ Нужно числовое значение!")
+        cancel_messages.append(msg.message_id)
+        await state.update_data(cancel_messages=cancel_messages)
+        return None
+    try:
+        admin = await bot.get_chat(chat_id=message.text)
+    except TelegramBadRequest:
+        log.warning(f"AdminAdd | user not found in Telegram | input={message.text}")
+
+        flag1 = True
+        admin = None
+
+    admin_ids = await get_all_admin_ids()
+    if flag1 or admin.id in admin_ids:
+        if admin.id in admin_ids:
+            log.info(f"AdminAdd | user already admin | admin_id={admin.id}")
+
+        await message.delete()
+        await bot.delete_message(chat_id=message.chat.id, message_id=query_message_id_add_admin)
+
+        for cancel_message in cancel_messages:
+            with contextlib.suppress(Exception):
+                await bot.delete_message(chat_id=message.chat.id, message_id=cancel_message)
+
+        if flag1:
+            text = (f"🕵🏻‍♂️ Имя админа: <b>Не опознано</b>\n"
+                    f"🆔 TG Идентификатор: <code>{message.text}</code>\n\n"
+                    f"Действие: ❌ <b>Добавление отменено</b>\n"
+                    f"Причина: <b>Пользователь ранее не взаимодействовал с ботом</b>")
+        else:
+            text = (f"🕵🏻‍♂️ Имя админа: <b>{admin.first_name}</b>\n"
+                    f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
+                    f"Действие: ❌ <b>Добавление отменено</b>\n"
+                    f"Причина: <b>Данный пользователь уже является админом бота</b>")
+        await message.answer(text=text)
+
+        await state.clear()
+        return await clb_admins(message, state)
+
+    log.info(f"AdminAdd | candidate={admin.id} ({admin.first_name}) pending confirmation")
+
+    await message.delete()
+    text = (f"🕵🏻‍♂️ Имя админа: {admin.first_name}\n"
+            f"🆔 TG Идентификатор: {admin.id}\n\n"
+            "Действие: 🪑 <b>Ожидание добавления...</b>")
+    markup = await IKB.admin_add_wait_menu(admin.id)
+
+    msg = await message.answer(text=text, reply_markup=markup)
+    cancel_messages.append(msg.message_id)
+    await state.update_data(cancel_messages=cancel_messages)
+    await state.update_data(new_admin_first_name=admin.first_name)
+    await state.set_state(AdminAdd.confirm)
+
+    text = (f"🕵🏻‍♂️ Имя админа: <b>{admin.first_name}</b>\n"
+            f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
+            f"Действие: <b>Добавление отменено</b>\n"
+            f"Причина: <b>По инициативе владельца</b>")
+    await state.update_data(cancel_text=text)
+    return None
+
+
+@router.callback_query(AdminAdd.confirm, F.data.startswith('admin_add-'))
+async def msg_new_admin_confirm(query: CallbackQuery, state: FSMContext) -> None:
+    data = await state.get_data()
+    cancel_messages = data.get('cancel_messages', [])
+    admin_id = int(query.data.split('-')[1])
+    admin_first_name = data['new_admin_first_name']
+
+    log.info(f"AdminAdd | confirmed | admin_id={admin_id} | by_owner={query.from_user.id}")
+
+    for cancel_message in cancel_messages:
+        with contextlib.suppress(Exception):
+            await bot.delete_message(chat_id=query.message.chat.id, message_id=cancel_message)
+
+    await add_admin(admin_id)
+    log.info(f"AdminAdd | admin added to DB | admin_id={admin_id}")
+
+    text = (f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+            f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
+            "Действие: <b>Добавлен новый админ</b>")
+    await query.message.answer(text=text)
+
+    config.ADMINS.append(admin_id)
+    log.debug(f"AdminAdd | added to config.ADMINS | admin_id={admin_id}")
+
+    await state.clear()
+    log.debug(f"AdminAdd | returning to admins menu | by_owner={query.from_user.id}")
+    return await clb_admins(query, state)

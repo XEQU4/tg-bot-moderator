@@ -1,0 +1,86 @@
+import logging
+import contextlib
+
+from aiogram import Router, F
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery
+
+from app.config import config
+from app.db.methods.admins import del_admin
+from app.dispatcher import bot
+from app.filters.chat_filters import IsOwner
+from app.handlers.admin.owner.owner_basics_handling import clb_admins
+from app.keybords.admin_ikb import IKB
+from app.utils.fsm import AdminDel
+
+router = Router()
+router.message.filter(IsOwner())
+router.callback_query.filter(IsOwner())
+log = logging.getLogger(__name__)
+
+
+@router.callback_query(F.data.startswith('admin_del-') and F.data.contains(':'))
+async def clb_admin_del(query: CallbackQuery, state: FSMContext) -> None:
+    log.info(f"AdminDel | start deletion flow | owner={query.from_user.id} | raw_query={query.data}")
+
+    data = await state.get_data()
+    cancel_messages = data.get('cancel_messages', [])
+
+    query_data = query.data.split('-', 1)[1]
+    admin_id, admin_first_name = query_data.split(':', 1)
+
+    log.debug(f"AdminDel | parsed admin candidate | id={admin_id} | name={admin_first_name}")
+
+    text = (
+        f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+        f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
+        "Действие: <b>Ожидание увольнения...</b>"
+    )
+    markup = await IKB.admin_del_wait_menu(admin_id=int(admin_id))
+
+    msg = await query.message.edit_text(text=text, reply_markup=markup)
+
+    log.info(f"AdminDel | waiting confirmation | admin_id={admin_id} | owner={query.from_user.id}")
+
+    await state.set_state(AdminDel.confirm)
+    await state.update_data(query_message_id_del_admin=msg.message_id)
+    cancel_messages.append(msg.message_id)
+    await state.update_data(cancel_messages=cancel_messages)
+
+    await state.update_data(admin_first_name=admin_first_name)
+
+
+@router.callback_query(AdminDel.confirm, F.data.startswith('admin_del-'))
+async def clb_admin_del_confirm(query: CallbackQuery, state: FSMContext) -> None:
+    data = await state.get_data()
+    cancel_messages = data.get('cancel_messages', [])
+
+    query_data = query.data.split('-', 1)[1]
+    admin_id = int(query_data)
+    admin_first_name = data['admin_first_name']
+
+    log.info(f"AdminDel | confirm delete | admin_id={admin_id} | owner={query.from_user.id}")
+
+    for cancel_message in cancel_messages:
+        with contextlib.suppress(Exception):
+            await bot.delete_message(chat_id=query.message.chat.id, message_id=cancel_message)
+
+    log.debug(f"AdminDel | cleanup UI messages | count={len(cancel_messages)} | admin_id={admin_id}")
+
+    await del_admin(admin_id)
+    log.info(f"AdminDel | admin removed from DB | admin_id={admin_id}")
+
+    text = (
+        f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+        f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
+        "Действие: <b>Уволен</b>"
+    )
+
+    await query.message.answer(text=text)
+
+    config.ADMINS.remove(admin_id)
+    log.debug(f"AdminDel | removed from config.ADMINS | admin_id={admin_id}")
+
+    await state.clear()
+    log.info(f"AdminDel | returning to admins list | removed_admin={admin_id} | owner={query.from_user.id}")
+    return await clb_admins(query, state)

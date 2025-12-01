@@ -1,0 +1,16 @@
+[project]
+name = "tgbotmoderator"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.22.0",
+    "apscheduler>=3.11.0",
+    "apscheduler-di>=0.1.0",
+    "asyncpg>=0.30.0",
+    "colorama>=0.4.6",
+    "dotenv>=0.9.9",
+    "pytz>=2025.2",
+    "redis>=6.4.0",
+    "six>=1.17.0",
+]
