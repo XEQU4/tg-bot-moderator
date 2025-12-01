@@ -11,15 +11,16 @@ log = logging.getLogger(__name__)
 
 async def add_banned_content(content_type: str, match_type: str, pattern: str, added_by: int) -> int:
     """
-    Добавляет новое правило бана в базу.
+    Add a new ban rule to the database.
 
     :param content_type: text | photo | video | sticker | gif | voice | document
     :param match_type: exact | substring | link | file_id
-    :param pattern: строка, домен или file_unique_id
-    :param added_by: user_id админа
-    :return: id созданной записи
+    :param pattern: text, domain, or file_unique_id used for matching
+    :param added_by: admin user_id who added the rule
+    :return: id of the created rule
     """
-    log.info(f"add rule | type={content_type} match={match_type} pattern={pattern}")
+
+    log.info(f"[add_banned_content] add rule | type={content_type} match={match_type} pattern={pattern}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -33,18 +34,19 @@ async def add_banned_content(content_type: str, match_type: str, pattern: str, a
         )
 
     rid = int(row["id"])
-    log.info(f"rule added | id={rid}")
+    log.info(f"[add_banned_content] rule added | id={rid}")
     return rid
 
 
 async def delete_banned_content(rule_id: int) -> bool:
     """
-    Удаляет правило по его id.
+    Delete a ban rule by its ID.
 
-    :param rule_id: id правила
-    :return: True если удалено, False если такого правила нет
+    :param rule_id: rule ID
+    :return: True if deleted, False if rule does not exist
     """
-    log.info(f"del rule | id={rule_id}")
+
+    log.info(f"[delete_banned_content] del rule | id={rule_id}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -54,32 +56,36 @@ async def delete_banned_content(rule_id: int) -> bool:
         )
 
     if row:
-        log.info(f"rule deleted | id={rule_id}")
+        log.info(f"[delete_banned_content] rule deleted | id={rule_id}")
         return True
 
-    log.warning(f"rule not found | id={rule_id}")
+    log.warning(f"[delete_banned_content] rule not found | id={rule_id}")
     return False
 
 
 async def get_all_banned_content() -> list[dict]:
     """
-    :return: [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
+    :return: List of all banned content rules in full dict form:
+             [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
     """
-    log.debug("fetch all rules")
+
+    log.debug("[get_all_banned_content] fetch all rules")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch("SELECT * FROM banned_content ORDER BY id DESC;")
 
-    log.debug(f"loaded {len(rows)} rules")
+    log.debug(f"[get_all_banned_content] loaded {len(rows)} rules")
     return [dict(r) for r in rows]
 
 
 async def get_banned_content_by_type(content_type: str) -> list[dict]:
     """
-    :return: [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
+    :return: List of rules filtered by content type:
+             [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
     """
-    log.debug(f"fetch rules | type={content_type}")
+
+    log.debug(f"[get_banned_content_by_type] fetch rules | type={content_type}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -88,15 +94,17 @@ async def get_banned_content_by_type(content_type: str) -> list[dict]:
             content_type
         )
 
-    log.debug(f"loaded {len(rows)} rules | type={content_type}")
+    log.debug(f"[get_banned_content_by_type] loaded {len(rows)} rules | type={content_type}")
     return [dict(r) for r in rows]
 
 
 async def get_all_patterns() -> list[dict]:
     """
-    :return: [{"id": ..., "name": ..., "description": ..., "pattern": ..., "enabled": ..., "restrict": ..., "created_at": ...}, ...]
+    :return: List of all global regex rules:
+             [{"id": ..., "name": ..., "description": ..., "pattern": ..., "enabled": ..., "restrict": ..., "created_at": ...}, ...]
     """
-    log.debug("fetch regex rules")
+
+    log.debug("[get_all_patterns] fetch regex rules")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -104,16 +112,24 @@ async def get_all_patterns() -> list[dict]:
             "SELECT * FROM banned_regex ORDER BY created_at DESC;"
         )
 
-    log.debug(f"loaded {len(rows)} regex rules")
+    log.debug(f"[get_all_patterns] loaded {len(rows)} regex rules")
     return [dict(r) for r in rows]
 
 
 async def is_banned(message: Message) -> dict:
     """
-    Проверка, забанен ли контент сообщения.
-    Возвращает словарь вида:
-    {"banned": True|False, "id": ..., "rule": ..., "type": ..., "description": ..., "restrict": True|False}
+    Check whether a message contains banned content.
+    Returns dict of the form:
+    {
+        "banned": True|False,
+        "id": ...,
+        "rule": ...,
+        "type": ...,
+        "description": ...,
+        "restrict": True|False
+    }
     """
+
     text = message.text or message.caption or ""
     text = text[:2000]
     links = extract_links(message)

@@ -10,8 +10,8 @@ from aiogram.exceptions import (
     TelegramRetryAfter
 )
 
-from app.db.methods.message import is_banned
-from app.db.methods.user import ban_user_in_db
+from app.db.methods.messages import is_banned
+from app.db.methods.users import ban_user_in_db
 from app.db.methods.groups import get_all_group_ids
 from app.utils.notify import send_to_all_bigusers
 
@@ -19,7 +19,22 @@ log = logging.getLogger(__name__)
 
 
 async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
-    log.info(f"Начато ограничение пользователя {user_id} во всех группах")
+    """
+    Restricts a user from sending messages in all groups where the bot has admin rights.
+
+    This function iterates through all registered group IDs, attempts to apply
+    a full message restriction to the user, logs the result for each group,
+    handles Telegram API errors, rate limits, and unexpected exceptions.
+
+    Args:
+        user_id (int): Telegram user ID to restrict.
+        bot (Bot): Instance of the bot used to perform API requests.
+
+    Returns:
+        str: A formatted report containing successful and failed restrictions.
+    """
+
+    log.info(f"Started restricting user {user_id} in all groups")
     group_ids = await get_all_group_ids()
 
     succeeded = []
@@ -33,13 +48,13 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
                 permissions=ChatPermissions(can_send_messages=False)
             )
 
-            log.info(f"Пользователь {user_id} успешно ограничен в группе {group_id}")
+            log.info(f"[restrict_user_in_groups] User {user_id} successfully restricted in group {group_id}")
             succeeded.append(group_id)
 
         except TelegramRetryAfter as e:
             log.warning(
-                f"Лимит запросов при ограничении пользователя {user_id} в группе {group_id}. "
-                f"Ожидание {e.retry_after} сек."
+                f"[restrict_user_in_groups] Rate limit reached while restricting user {user_id} in group {group_id}. "
+                f"Waiting {e.retry_after} seconds."
             )
             await asyncio.sleep(e.retry_after)
             failed.append((group_id, f"Лимит: {e.retry_after} сек."))
@@ -47,28 +62,28 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
         except TelegramForbiddenError as e:
             log.warning(
-                f"Нет прав для ограничения пользователя {user_id} в группе {group_id}: {e}"
+                f"[restrict_user_in_groups] Insufficient rights to restrict user {user_id} in group {group_id}: {e}"
             )
             failed.append((group_id, "Нет прав / бот не админ / бот кикнут"))
             continue
 
         except TelegramBadRequest as e:
             log.warning(
-                f"BadRequest при ограничении пользователя {user_id} в группе {group_id}: {e}"
+                f"[restrict_user_in_groups] BadRequest while restricting user {user_id} in group {group_id}: {e}"
             )
             failed.append((group_id, "Некорректный чат / пользователь не найден / админ"))
             continue
 
         except TelegramAPIError as e:
             log.error(
-                f"Ошибка Telegram API при ограничении пользователя {user_id} в группе {group_id}: {e}"
+                f"[restrict_user_in_groups] Telegram API error while restricting user {user_id} in group {group_id}: {e}"
             )
             failed.append((group_id, f"Ошибка API: {e}"))
             continue
 
         except Exception as e:
             log.exception(
-                f"Неожиданная ошибка при ограничении пользователя {user_id} в группе {group_id}: {e}"
+                f"[restrict_user_in_groups] Unexpected error while restricting user {user_id} in group {group_id}: {e}"
             )
             failed.append((group_id, f"Неожиданная ошибка: {e}"))
             continue
@@ -79,8 +94,8 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
     )
 
     log.info(
-        f"Ограничение пользователя {user_id} завершено. "
-        f"Успешно: {len(succeeded)}, Ошибок: {len(failed)}"
+        f"[restrict_user_in_groups] Restriction process for user {user_id} completed. "
+        f"Successful: {len(succeeded)}, Failed: {len(failed)}"
     )
 
     if succeeded:
@@ -91,7 +106,9 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
             count += 1
         return_text += "\n"
 
-        log.info(f"Группы, где ограничение выполнено: {', '.join(map(str, succeeded))}")
+        log.info(
+            f"[restrict_user_in_groups] Groups where restriction succeeded: {', '.join(map(str, succeeded))}"
+        )
 
     if failed:
         return_text += f"Группы, где ограничение не удалось:\n"
@@ -102,16 +119,37 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
         return_text += "\n"
 
         details = "; ".join(f"{gid} ({reason})" for gid, reason in failed)
-        log.warning(f"Группы, где ограничение не удалось: {details}")
+        log.warning(
+            f"[restrict_user_in_groups] Groups where restriction failed: {details}"
+        )
 
     return return_text
 
 
 async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
+    """
+    Checks whether a user's message triggers a ban rule and performs the required actions.
+
+    The function:
+    - Evaluates the message using `is_banned`
+    - Either deletes the message or restricts the user in all groups
+    - Adds the user to the ban database if needed
+    - Notifies all privileged users about the action
+    - Logs all operations and errors
+
+    Args:
+        user_id (int): Telegram user ID of the message sender.
+        bot (Bot): Bot instance used for performing moderation actions.
+        message (Message): Incoming Telegram message to evaluate.
+
+    Returns:
+        None
+    """
+
     try:
-        log.debug(f"Запуск проверки сообщения от пользователя {user_id}")
+        log.debug(f"[check_message_and_doit] Started message check for user {user_id}")
         message_data = await is_banned(message)
-        log.debug(f"Результат проверки is_banned для user {user_id}: {message_data}")
+        log.debug(f"[check_message_and_doit] is_banned check result for user {user_id}: {message_data}")
 
         if message_data['banned']:
             text = (
@@ -120,9 +158,9 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
 
             if message_data['type'] != 'regex':
                 result_text = await restrict_user_in_groups(user_id, bot)
-                log.info(f"Итоговый результат ограничения пользователя {user_id}:\n{result_text}")
+                log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
                 await ban_user_in_db(user_id)
-                log.info(f"Пользователь {user_id} добавлен в базу банов")
+                log.info(f"[check_message_and_doit] User {user_id} added to ban database")
 
                 text += (
                     f"☑️ Проверка прошла через: Сообщения бана: {message_data['description']}\n"
@@ -142,17 +180,17 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                 if message_data['restrict']:
                     result_text = "Ограничение пользователя в отправке сообщений в группах\n"
                     result_text += await restrict_user_in_groups(user_id, bot)
-                    log.info(f"Итоговый результат ограничения пользователя {user_id}:\n{result_text}")
+                    log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
                     result_text += (
                         f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
                         f"<code>/unban {user_id}</code></i>\n"
                     )
                     await ban_user_in_db(user_id)
-                    log.info(f"Пользователь {user_id} добавлен в базу банов")
+                    log.info(f"[check_message_and_doit] User {user_id} added to ban database")
                 else:
                     result_text = "Удаление сообщения"
                     await message.delete()
-                    log.info(f"Сообщение {message.message_id} от {user_id} удалено в группе {message.chat.id}")
+                    log.info(f"[check_message_and_doit] Message {message.message_id} from {user_id} deleted in chat {message.chat.id}")
 
                 text += (
                     f"☑️ Проверка прошла через: Регулярные выражения: {message_data['description']}\n"
@@ -161,7 +199,7 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                 )
 
                 await send_to_all_bigusers(bot, text)
-                log.info(f"Отправлено уведомление bigusers о бане user {user_id}")
+                log.info(f"[check_message_and_doit] Notification sent to bigusers about ban of user {user_id}")
 
     except Exception as e:
-        log.exception(f"Ошибка в check_message_and_doit для user {user_id}: {e}")
+        log.exception(f"[check_message_and_doit] Error in check_message_and_doit for user {user_id}: {e}")

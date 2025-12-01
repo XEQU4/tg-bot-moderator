@@ -6,6 +6,10 @@ log = logging.getLogger(__name__)
 
 
 async def get_all_group_ids() -> list[int]:
+    """
+    Fetches all group IDs from the database.
+    """
+
     log.debug("[get_all_group_ids] Start fetching group IDs")
 
     pool = await db.get_pool()
@@ -21,6 +25,10 @@ async def get_all_group_ids() -> list[int]:
 
 
 async def add_group(group_id: int) -> int:
+    """
+    Inserts a new group into the database or returns an error if it fails.
+    """
+
     log.info(f"[add_group] Attempting to add group_id={group_id}")
 
     pool = await db.get_pool()
@@ -48,6 +56,10 @@ async def add_group(group_id: int) -> int:
 
 
 async def del_group(group_id: int) -> bool:
+    """
+    Deletes a group from the database if it exists.
+    """
+
     log.info(f"[del_group] Attempting to delete group_id={group_id}")
 
     pool = await db.get_pool()

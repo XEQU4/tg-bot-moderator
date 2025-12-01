@@ -12,7 +12,7 @@ class CreatePool:
         """
         :param dsn: str - 'postgres://<user>:<password>@<host>:<port>/<database>'
         """
-        self.config = dsn
+        self.config: str = dsn
         self._pool = None  # Pool object
 
     async def get_pool(self) -> Pool:

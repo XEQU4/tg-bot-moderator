@@ -6,6 +6,10 @@ log = logging.getLogger(__name__)
 
 
 async def get_all_banned_users_from_db() -> list[int]:
+    """
+    Fetches all users marked as banned in the database.
+    """
+
     log.debug("[get_all_banned_users] Fetching all banned users")
 
     pool = await db.get_pool()
@@ -23,6 +27,10 @@ async def get_all_banned_users_from_db() -> list[int]:
 
 
 async def ban_user_in_db(user_id: int) -> bool:
+    """
+    Sets the user status to banned. Admins and owners cannot be banned.
+    """
+
     log.info(f"[ban_user] Attempting to ban user_id={user_id}")
 
     pool = await db.get_pool()
@@ -60,6 +68,10 @@ async def ban_user_in_db(user_id: int) -> bool:
 
 
 async def unban_user_from_db(user_id: int) -> bool:
+    """
+    Removes the banned status from the user if it exists.
+    """
+
     log.info(f"[unban_user] Attempting to unban user_id={user_id}")
 
     pool = await db.get_pool()
@@ -82,6 +94,10 @@ async def unban_user_from_db(user_id: int) -> bool:
 
 
 async def is_banned(user_id: int) -> bool:
+    """
+    Checks whether the user is marked as banned.
+    """
+
     log.debug(f"[is_banned] Checking ban status for user_id={user_id}")
 
     pool = await db.get_pool()

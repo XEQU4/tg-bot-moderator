@@ -3,7 +3,7 @@ import logging
 log = logging.getLogger(__name__)
 
 
-async def add_default_variables(config, db) -> None:
+async def add_default_variables(config, db) -> list:
     owner_id = config.OWNER
     admin_ids = config.ADMINS
     group_ids = config.GROUPS
@@ -35,7 +35,7 @@ async def add_default_variables(config, db) -> None:
                     owner_id, 'owner'
                 )
 
-                log.info(f"Добавлены данные Владельца проекта в базу данных: ID: {owner_id} | STATUS: 'owner'")
+                log.info(f"Inserted owner: id={owner_id}")
 
                 for admin_id in admin_ids:
                     await conn.execute(
@@ -45,12 +45,13 @@ async def add_default_variables(config, db) -> None:
                         )
                         VALUES (
                             $1, $2
-                        );
+                        )
+                        ON CONFLICT (user_id) DO NOTHING;
                         """,
                         admin_id, 'admin'
                     )
 
-                    log.info(f"Добавлены данные Админа в базу данных: ID: {admin_id} | STATUS: 'admin'")
+                    log.info(f"Inserted admin: id={admin_id}")
 
                 for group_id in group_ids:
                     await conn.execute(
@@ -60,12 +61,13 @@ async def add_default_variables(config, db) -> None:
                         )
                         VALUES (
                             $1
-                        );
+                        )
+                        ON CONFLICT (group_id) DO NOTHING;
                         """,
                         group_id
                     )
 
-                    log.info(f"Добавлены данные Группы в базу данных: ID: {group_id}")
+                    log.info(f"Inserted group: id={group_id}")
 
             # Вставляем дефолтные правила, если их ещё нет
             for name, desc, pattern in default_regex_rules:
@@ -80,5 +82,10 @@ async def add_default_variables(config, db) -> None:
 
             # Получаем и фиксируем текущих админов бота
             rows = await conn.fetch("SELECT user_id FROM users WHERE status = $1;", 'admin')
-            admins_ids = [int(r['user_id']) for r in rows]
-            config.ADMINS = admins_ids
+            admin_ids = [int(r['user_id']) for r in rows]
+
+            # Получаем и фиксируем текущие группы бота
+            rows = await conn.fetch("SELECT group_id FROM groups;")
+            group_ids = [int(r['group_id']) for r in rows]
+
+    return [admin_ids, group_ids]

@@ -19,7 +19,7 @@ router.callback_query.filter(IsOwner())
 log = logging.getLogger(__name__)
 
 
-@router.callback_query(F.data.startswith('admin_del-') and F.data.contains(':'))
+@router.callback_query(F.data.regexp(r"^admin_del-[a-zA-Z0-9_]+:\d+$"))
 async def clb_admin_del(query: CallbackQuery, state: FSMContext) -> None:
     log.info(f"AdminDel | start deletion flow | owner={query.from_user.id} | raw_query={query.data}")
 
@@ -27,7 +27,11 @@ async def clb_admin_del(query: CallbackQuery, state: FSMContext) -> None:
     cancel_messages = data.get('cancel_messages', [])
 
     query_data = query.data.split('-', 1)[1]
-    admin_id, admin_first_name = query_data.split(':', 1)
+    _, admin_id = query_data.split(':', 1)
+    try:
+        admin_first_name = (await bot.get_chat(chat_id=admin_id)).first_name
+    except Exception:
+        admin_first_name = '–'
 
     log.debug(f"AdminDel | parsed admin candidate | id={admin_id} | name={admin_first_name}")
 

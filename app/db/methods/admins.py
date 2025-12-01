@@ -5,6 +5,10 @@ log = logging.getLogger(__name__)
 
 
 async def get_all_admin_ids() -> list[int]:
+    """
+    Return a list of all user IDs that currently have status 'admin'.
+    """
+
     log.debug("[get_all_admin_ids] Fetching all admin user IDs")
 
     pool = await db.get_pool()
@@ -23,6 +27,11 @@ async def get_all_admin_ids() -> list[int]:
 
 
 async def add_admin(user_id: int) -> int:
+    """
+    Set user as admin. Insert user if missing, otherwise update existing record.
+    Returns the admin user ID.
+    """
+
     log.info(f"[add_admin] Setting user_id={user_id} as admin")
 
     pool = await db.get_pool()
@@ -51,6 +60,11 @@ async def add_admin(user_id: int) -> int:
 
 
 async def del_admin(user_id: int) -> bool:
+    """
+    Remove admin status from a user.
+    Returns True if deletion occurred, False if user was not an admin.
+    """
+
     log.info(f"[del_admin] Attempting to remove admin status: user_id={user_id}")
 
     pool = await db.get_pool()

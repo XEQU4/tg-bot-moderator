@@ -25,7 +25,7 @@ async def main() -> None:
         try:
             await db.create_pool()
             await create_tables()
-            await add_default_variables(config, db)
+            config.ADMINS, config.GROUPS = await add_default_variables(config, db)
         except BaseException as e:
             log.critical("DATA BASE IS NOT CONNECTED, SO PROCESS WILL BE STOPPED!")
             raise e
