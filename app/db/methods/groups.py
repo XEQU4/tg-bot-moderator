@@ -5,7 +5,7 @@ from app.db.pool import db
 log = logging.getLogger(__name__)
 
 
-async def get_all_group_ids() -> list[int]:
+async def get_all_group_ids_from_db() -> list[int]:
     """
     Fetches all group IDs from the database.
     """
@@ -24,7 +24,7 @@ async def get_all_group_ids() -> list[int]:
     return group_ids
 
 
-async def add_group(group_id: int) -> int:
+async def add_group_to_db(group_id: int) -> int:
     """
     Inserts a new group into the database or returns an error if it fails.
     """
@@ -55,7 +55,7 @@ async def add_group(group_id: int) -> int:
     return inserted_id
 
 
-async def del_group(group_id: int) -> bool:
+async def del_group_from_db(group_id: int) -> bool:
     """
     Deletes a group from the database if it exists.
     """

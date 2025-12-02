@@ -12,7 +12,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler_di import ContextSchedulerDecorator
 
 from app.config import config
-from app.db.methods.admins import get_all_admin_ids
+from app.db.methods.admins import get_all_admin_ids_from_db
 from app.dispatcher import bot
 
 log = logging.getLogger(__name__)
@@ -33,7 +33,7 @@ scheduler.ctx.add_instance(bot, declared_class=Bot)
 
 
 async def add_admins_to_config_from_database() -> None:
-    admins = await get_all_admin_ids()
+    admins = await get_all_admin_ids_from_db()
 
     counter = 0
     for admin in admins:

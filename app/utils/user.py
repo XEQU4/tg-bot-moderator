@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import logging
 
 from aiogram import Bot
@@ -10,9 +11,9 @@ from aiogram.exceptions import (
     TelegramRetryAfter
 )
 
-from app.db.methods.messages import is_banned
-from app.db.methods.users import ban_user_in_db
-from app.db.methods.groups import get_all_group_ids
+from app.db.methods.messages import is_message_banned
+from app.db.methods.users import ban_user_in_db, is_user_banned
+from app.db.methods.groups import get_all_group_ids_from_db
 from app.utils.notify import send_to_all_bigusers
 
 log = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
     """
 
     log.info(f"Started restricting user {user_id} in all groups")
-    group_ids = await get_all_group_ids()
+    group_ids = await get_all_group_ids_from_db()
 
     succeeded = []
     failed = []
@@ -147,8 +148,30 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
     """
 
     try:
+        already_banned = await is_user_banned(user_id)
+
+        if already_banned:
+            log.info(f"[check_message_and_doit] User {user_id} is already banned. Reinforcing restrictions.")
+
+            # Удаляем сообщение, если можем
+            with contextlib.suppress(Exception):
+                await message.delete()
+                log.info(
+                    f"[check_message_and_doit] Auto-deleted message {message.message_id} from banned user {user_id}"
+                )
+
+            # Повторное ограничение во всех группах
+            result_text = await restrict_user_in_groups(user_id, bot)
+            log.info(f"[check_message_and_doit] Restrictions re-applied for banned user {user_id}: {result_text}")
+
+            return  # пользователь уже забанен, дальнейшая проверка не нужна
+
+    except Exception as e:
+        log.exception(f"[check_message_and_doit] Failed to process already-banned user {user_id}: {e}")
+
+    try:
         log.debug(f"[check_message_and_doit] Started message check for user {user_id}")
-        message_data = await is_banned(message)
+        message_data = await is_message_banned(message)
         log.debug(f"[check_message_and_doit] is_banned check result for user {user_id}: {message_data}")
 
         if message_data['banned']:

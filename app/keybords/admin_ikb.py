@@ -5,6 +5,10 @@ def cut_name(name: str, limit: int = 16) -> str:
     return name if len(name) <= limit else name[:limit] + "…"
 
 
+def colored_ball(bool_object: bool) -> str:
+    return '🟢' if bool_object else '🔴'
+
+
 class IKB:
     """
     Class with inline keyboard functions for admins.
@@ -46,6 +50,20 @@ class IKB:
         )
 
     @staticmethod
+    async def back_to_clb_menu(menu: str) -> InlineKeyboardMarkup:
+        keyboard = [
+            [
+                InlineKeyboardButton(text='◀️', callback_data=f'back_to_{menu}_menu'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    '''----------------------------------------------------------------------------------------------------'''
+
+    @staticmethod
     async def admins_menu(admins: list[dict]) -> InlineKeyboardMarkup:
         """
         Build a paginated list of admins with delete buttons.
@@ -63,8 +81,8 @@ class IKB:
         ]
 
         keyboard.insert(0, [
-            InlineKeyboardButton(text=f'🆔 ID', callback_data='pass'),
-            InlineKeyboardButton(text=f'🕵🏻‍♂️ Имя', callback_data='pass'),
+            InlineKeyboardButton(text='🆔 ID', callback_data='pass'),
+            InlineKeyboardButton(text='🕵🏻‍♂️ Имя', callback_data='pass'),
             InlineKeyboardButton(text='🗑 Уволить', callback_data='pass')
         ])
 
@@ -137,6 +155,191 @@ class IKB:
                 InlineKeyboardButton(text='🗑 Уволить', callback_data=f'admin_del-{admin_id}'),
             ]
         ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    '''----------------------------------------------------------------------------------------------------'''
+
+    @staticmethod
+    async def users_menu(users: list[dict]) -> InlineKeyboardMarkup:
+        """
+        Build a paginated list of users with delete buttons.
+
+        :param users: list of user entries from DB
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text=str(user['user_id']), callback_data='pass'),
+                InlineKeyboardButton(text=str(cut_name(user['first_name'], 20)), callback_data='pass'),
+                InlineKeyboardButton(text='🗑', callback_data=f'user_del-main:{user['user_id']}')
+            ]
+            for user in users
+        ]
+
+        keyboard.insert(0, [
+            InlineKeyboardButton(text='🆔 ID', callback_data='pass'),
+            InlineKeyboardButton(text='👤 Имя', callback_data='pass'),
+            InlineKeyboardButton(text='🗑 Разбанить', callback_data='pass')
+        ])
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='◀️', callback_data='now_users'),
+                InlineKeyboardButton(text='➕', callback_data='user_add'),
+                InlineKeyboardButton(text='▶️', callback_data='next_users'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='📋 Справочник', callback_data='users_help'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
+            ]
+        )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    '''----------------------------------------------------------------------------------------------------'''
+
+    @staticmethod
+    async def messages_menu(banned_messages: list[dict]) -> InlineKeyboardMarkup:
+        """
+        Build a paginated list of banned messages with delete buttons.
+
+        :param banned_messages: list of banned message entries from DB
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text=str(banned_message['id']),
+                                     callback_data=f'get_banned_msg-{banned_message['id']}'),
+                InlineKeyboardButton(text=str(banned_message['added_by']), callback_data='pass'),
+                InlineKeyboardButton(text=str(banned_message['created_at']), callback_data='pass'),
+                InlineKeyboardButton(text='🗑', callback_data=f'message_del-main:{banned_message['id']}')
+            ]
+            for banned_message in banned_messages
+        ]
+
+        keyboard.insert(0, [
+            InlineKeyboardButton(text='🆔 ID', callback_data='pass'),
+            InlineKeyboardButton(text='🆔 Автор', callback_data='pass'),
+            InlineKeyboardButton(text='📅 Дата создания', callback_data='pass'),
+            InlineKeyboardButton(text='🗑', callback_data='pass'),
+        ])
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='◀️', callback_data='now_messages'),
+                InlineKeyboardButton(text='▶️', callback_data='next_messages'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='📋 Справочник', callback_data='messages_help'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
+            ]
+        )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    '''----------------------------------------------------------------------------------------------------'''
+
+    @staticmethod
+    async def regexes_menu(regexes: list[dict]) -> InlineKeyboardMarkup:
+        """
+        Build a list of regexes.
+
+        :param regexes: list of regexes entries from DB
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text=str(regex['name']), callback_data='pass'),
+                InlineKeyboardButton(text=colored_ball(regex['enabled']),
+                                     callback_data=f'regex_turn-{regex['id']}'),
+                InlineKeyboardButton(text=colored_ball(regex['restrict']),
+                                     callback_data=f'regex_restrict-{regex['id']}'),
+            ]
+            for regex in regexes
+        ]
+
+        keyboard.insert(0, [
+            InlineKeyboardButton(text='🔖 Описание', callback_data='pass'),
+            InlineKeyboardButton(text='🔁 Вкл/Выкл', callback_data='pass'),
+            InlineKeyboardButton(text='🔕 Сразу ограничить?', callback_data='pass'),
+        ])
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='📋 Справочник', callback_data='regexes_help'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
+            ]
+        )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    '''----------------------------------------------------------------------------------------------------'''
+
+    @staticmethod
+    async def groups_menu(groups: list[dict]) -> InlineKeyboardMarkup:
+        """
+        Build a paginated list of groups.
+
+        :param groups: list of groups entries from DB
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text=str(group['group_id']), callback_data='pass'),
+                InlineKeyboardButton(text=str(cut_name(group['title'], 20)), callback_data='pass'),
+                InlineKeyboardButton(text='🗑', callback_data=f'group_del-main:{group['group_id']}')
+            ]
+            for group in groups
+        ]
+
+        keyboard.insert(0, [
+            InlineKeyboardButton(text='🆔 ID', callback_data='pass'),
+            InlineKeyboardButton(text='📔 Название', callback_data='pass'),
+            InlineKeyboardButton(text='🗑 Отключить', callback_data='pass')
+        ])
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='◀️', callback_data='now_groups'),
+                InlineKeyboardButton(text='➕', callback_data='group_add'),
+                InlineKeyboardButton(text='▶️', callback_data='next_groups'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='📋 Справочник', callback_data='groups_help'),
+            ]
+        )
+        keyboard.append(
+            [
+                InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
+            ]
+        )
 
         return InlineKeyboardMarkup(
             inline_keyboard=keyboard,

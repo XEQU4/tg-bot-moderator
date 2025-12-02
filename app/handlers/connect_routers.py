@@ -1,8 +1,12 @@
 from aiogram import Dispatcher
 
 from app.handlers.admin.owner import owner_basics_handling
-from app.handlers.admin.owner.callback_admins import admin_add, admin_del
-from app.handlers.admin import admin_basics_handling
+from app.handlers.admin.owner.callback_admins import admin_add, admin_del, clb_admins
+from app.handlers.admin import admin_basics_handling, common
+from app.handlers.admin.callback_users import clb_users
+from app.handlers.admin.callback_messages import clb_messages
+from app.handlers.admin.callback_regexes import clb_regexes
+from app.handlers.admin.callback_groups import clb_groups
 
 
 async def connect_routers(dp: Dispatcher) -> None:
@@ -11,8 +15,22 @@ async def connect_routers(dp: Dispatcher) -> None:
 
     :param dp: The Dispatcher instance to register handlers to.
     """
+
+    # Common routers
+    dp.include_router(common.router)
+
+    dp.include_router(clb_users.router)
+
+    dp.include_router(clb_messages.router)
+
+    dp.include_router(clb_regexes.router)
+
+    dp.include_router(clb_groups.router)
+
     # Owner routers
     dp.include_router(owner_basics_handling.router)
+
+    dp.include_router(clb_admins.router)
     dp.include_router(admin_add.router)
     dp.include_router(admin_del.router)
 

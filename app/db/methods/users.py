@@ -93,7 +93,7 @@ async def unban_user_from_db(user_id: int) -> bool:
     return False
 
 
-async def is_banned(user_id: int) -> bool:
+async def is_user_banned(user_id: int) -> bool:
     """
     Checks whether the user is marked as banned.
     """

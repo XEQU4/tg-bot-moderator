@@ -4,12 +4,12 @@ from app.db.pool import db
 log = logging.getLogger(__name__)
 
 
-async def get_all_admin_ids() -> list[int]:
+async def get_all_admin_ids_from_db() -> list[int]:
     """
     Return a list of all user IDs that currently have status 'admin'.
     """
 
-    log.debug("[get_all_admin_ids] Fetching all admin user IDs")
+    log.debug("[get_all_admin_ids_from_db] Fetching all admin user IDs")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -21,18 +21,18 @@ async def get_all_admin_ids() -> list[int]:
     admin_ids = [int(r["user_id"]) for r in rows]
 
     log.debug(
-        f"[get_all_admin_ids] Loaded {len(admin_ids)} admins: {admin_ids}"
+        f"[get_all_admin_ids_from_db] Loaded {len(admin_ids)} admins: {admin_ids}"
     )
     return admin_ids
 
 
-async def add_admin(user_id: int) -> int:
+async def add_admin_to_db(user_id: int) -> int:
     """
     Set user as admin. Insert user if missing, otherwise update existing record.
     Returns the admin user ID.
     """
 
-    log.info(f"[add_admin] Setting user_id={user_id} as admin")
+    log.info(f"[add_admin_to_db] Setting user_id={user_id} as admin")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -49,23 +49,23 @@ async def add_admin(user_id: int) -> int:
 
     if not row:
         log.error(
-            f"[add_admin] Failed to insert/update admin user: user_id={user_id}"
+            f"[add_admin_to_db] Failed to insert/update admin user: user_id={user_id}"
         )
         raise RuntimeError("Не удалось вставить запись в users")
 
     log.info(
-        f"[add_admin] User is now admin: user_id={row['user_id']}"
+        f"[add_admin_to_db] User is now admin: user_id={row['user_id']}"
     )
     return int(row["user_id"])
 
 
-async def del_admin(user_id: int) -> bool:
+async def del_admin_from_db(user_id: int) -> bool:
     """
     Remove admin status from a user.
     Returns True if deletion occurred, False if user was not an admin.
     """
 
-    log.info(f"[del_admin] Attempting to remove admin status: user_id={user_id}")
+    log.info(f"[del_admin_from_db] Attempting to remove admin status: user_id={user_id}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -80,11 +80,11 @@ async def del_admin(user_id: int) -> bool:
 
     if row:
         log.info(
-            f"[del_admin] Admin removed: user_id={user_id}"
+            f"[del_admin_from_db] Admin removed: user_id={user_id}"
         )
         return True
 
     log.warning(
-        f"[del_admin] User not found or not admin: user_id={user_id}"
+        f"[del_admin_from_db] User not found or not admin: user_id={user_id}"
     )
     return False

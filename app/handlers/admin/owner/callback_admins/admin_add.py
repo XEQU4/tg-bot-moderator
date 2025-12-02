@@ -7,10 +7,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 
 from app.config import config
-from app.db.methods.admins import add_admin, get_all_admin_ids
+from app.db.methods.admins import add_admin_to_db, get_all_admin_ids_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
-from app.handlers.admin.owner.owner_basics_handling import clb_admins
+from app.handlers.admin.owner.callback_admins.clb_admins import clb_admins
 from app.keybords.admin_ikb import IKB
 from app.utils.fsm import AdminAdd
 from app.utils.sticker import del_sticker
@@ -74,7 +74,7 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
         flag1 = True
         admin = None
 
-    admin_ids = await get_all_admin_ids()
+    admin_ids = await get_all_admin_ids_from_db()
     if flag1 or admin.id in admin_ids:
         if admin.id in admin_ids:
             log.info(f"AdminAdd | user already admin | admin_id={admin.id}")
@@ -136,7 +136,7 @@ async def msg_new_admin_confirm(query: CallbackQuery, state: FSMContext) -> None
         with contextlib.suppress(Exception):
             await bot.delete_message(chat_id=query.message.chat.id, message_id=cancel_message)
 
-    await add_admin(admin_id)
+    await add_admin_to_db(admin_id)
     log.info(f"AdminAdd | admin added to DB | admin_id={admin_id}")
 
     text = (f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"

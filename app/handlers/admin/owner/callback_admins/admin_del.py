@@ -6,10 +6,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from app.config import config
-from app.db.methods.admins import del_admin
+from app.db.methods.admins import del_admin_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
-from app.handlers.admin.owner.owner_basics_handling import clb_admins
+from app.handlers.admin.owner.callback_admins.clb_admins import clb_admins
 from app.keybords.admin_ikb import IKB
 from app.utils.fsm import AdminDel
 
@@ -71,7 +71,7 @@ async def clb_admin_del_confirm(query: CallbackQuery, state: FSMContext) -> None
 
     log.debug(f"AdminDel | cleanup UI messages | count={len(cancel_messages)} | admin_id={admin_id}")
 
-    await del_admin(admin_id)
+    await del_admin_from_db(admin_id)
     log.info(f"AdminDel | admin removed from DB | admin_id={admin_id}")
 
     text = (
