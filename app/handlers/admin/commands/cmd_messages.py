@@ -1,7 +1,7 @@
 import logging
 
-from aiogram import Router
-from aiogram.types import Message
+from aiogram import Router, F
+from aiogram.types import Message, CallbackQuery
 
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
@@ -17,32 +17,52 @@ log = logging.getLogger(__name__)
 
 
 @router.message(Command(['get_msg']))
-async def cmd_get_msg(message: Message) -> None:
-    log.info(f"[HANDLER:get_msg] user={message.from_user.id}, raw_text='{message.text}'")
+@router.callback_query(F.data.startswith(f'get_banned_msg-'))
+async def cmd_get_msg(query_message: Message | CallbackQuery) -> None:
+    if isinstance(query_message, CallbackQuery):
+        callback: CallbackQuery = query_message
+        user_id = callback.from_user.id
 
-    parts = message.text.split()
-    if len(parts) < 2:
-        log.warning(f"[HANDLER:get_msg] No ID argument provided by user={message.from_user.id}")
-        return await message.answer(
-            text="💡 Используйте команду так: /get_msg [ID]\nНапример: /get_msg 7"
-        )
+        log.info(f"[HANDLER:get_msg][CB] user={user_id}, data='{callback.data}'")
 
-    try:
-        banned_msg_id = int(parts[1])
-        log.debug(f"[HANDLER:get_msg] Parsed banned_msg_id={banned_msg_id}")
-    except ValueError:
-        log.warning(f"[HANDLER:get_msg] Invalid ID format by user={message.from_user.id}, value='{parts[1]}'")
-        return await message.answer(
-            text="⚠️ ID сообщения бана должно быть числом. Например: /get_msg 7"
-        )
+        try:
+            banned_msg_id = int(callback.data.split('-', maxsplit=1)[1])
+            log.debug(f"[HANDLER:get_msg][CB] Parsed banned_msg_id={banned_msg_id}")
+        except Exception:
+            log.warning(f"[HANDLER:get_msg][CB] Failed to parse banned_msg_id from data='{callback.data}'")
+            return await callback.answer("ID повреждён или неверный.", show_alert=True)
 
-    log.info(f"[HANDLER:get_msg] Fetching banned message with id={banned_msg_id}")
+        message = callback.message
+
+    else:
+        message: Message = query_message
+        user_id = message.from_user.id
+
+        log.info(f"[HANDLER:get_msg][MSG] user={user_id}, raw_text='{message.text}'")
+
+        parts = message.text.split()
+        if len(parts) < 2:
+            log.warning(f"[HANDLER:get_msg][MSG] No ID argument by user={user_id}")
+            return await message.answer(
+                "💡 Используйте команду так: /get_msg [ID]\nНапример: /get_msg 7"
+            )
+
+        try:
+            banned_msg_id = int(parts[1])
+            log.debug(f"[HANDLER:get_msg][MSG] Parsed banned_msg_id={banned_msg_id}")
+        except ValueError:
+            log.warning(f"[HANDLER:get_msg][MSG] Invalid ID format by {user_id}: '{parts[1]}'")
+            return await message.answer(
+                "⚠️ ID сообщения бана должно быть числом. Например: /get_msg 7"
+            )
+
+    log.info(f"[HANDLER:get_msg] Fetching banned_msg_id={banned_msg_id}")
     banned_msg_data = await get_banned_content_by_id(banned_msg_id)
 
     if banned_msg_data is None:
-        log.warning(f"[HANDLER:get_msg] banned_msg_id={banned_msg_id} not found in DB")
+        log.warning(f"[HANDLER:get_msg] banned_msg_id={banned_msg_id} not found")
         return await message.answer(
-            text="⚠️ <b>В базе данных бота нету сообщения бана с таким ID.</b>"
+            "⚠️ <b>В базе данных бота нету сообщения бана с таким ID.</b>"
         )
 
     log.info(f"[HANDLER:get_msg] Found banned_msg_id={banned_msg_id}, type={banned_msg_data['type']}")
@@ -60,16 +80,15 @@ async def cmd_get_msg(message: Message) -> None:
 
     await message.answer(text=text)
 
-    log.info(f"[HANDLER:get_msg] Sending content to user={message.from_user.id}, type={banned_msg_data['type']}")
+    log.info(f"[HANDLER:get_msg] Sending banned content to user={user_id}")
 
     await send_banned_content_to_user(
-        user_id=message.from_user.id,
+        user_id=user_id,
         rule_data=banned_msg_data,
         bot=bot
     )
 
-    log.info(f"[HANDLER:get_msg] Completed get_msg for user={message.from_user.id}, banned_msg_id={banned_msg_id}")
-
+    log.info(f"[HANDLER:get_msg] Completed for user={user_id}, banned_msg_id={banned_msg_id}")
     return None
 
 

@@ -256,6 +256,25 @@ class IKB:
             inline_keyboard=keyboard,
         )
 
+    @staticmethod
+    def kb_ban_media(item_id: str) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📝 В бан!", callback_data=f"ban_media:{item_id}")]
+        ])
+
+    @staticmethod
+    def kb_ban_text(item_id: str) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📝 Полное совпадение", callback_data=f"ban_text_exact:{item_id}")],
+            [InlineKeyboardButton(text="📝 Как подтекст", callback_data=f"ban_text_sub:{item_id}")]
+        ])
+
+    @staticmethod
+    def kb_ban_links(item_id: str) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📝 Все в бан!", callback_data=f"ban_links:{item_id}")]
+        ])
+
     '''----------------------------------------------------------------------------------------------------'''
 
     @staticmethod
