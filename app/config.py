@@ -1,5 +1,6 @@
 import os
 
+from aiogram.types import BotCommand
 from dotenv import load_dotenv
 
 
@@ -16,6 +17,7 @@ class Config:
         REDIS_URL_SCHEDULER (str): Redis connection string (scheduler).
         POSTGRES_URL (str): Postgres connection string.
         DEFAULT_REGEX_RULES (list[tuple[str]]): Regex rules to ban contents.
+        DEFAULT_BOT_COMMANDS (list[BotCommand]): Default bot commands for admins and owner.
     """
 
     def __init__(self):
@@ -59,6 +61,29 @@ class Config:
              r"(0x[a-fA-F0-9]{40})|(bc1[a-zA-HJ-NP-Z0-9]{25,39})|(T[a-zA-Z0-9]{33})"),
             ("Social links", "Ссылки на соцсети (insta, vk, fb, ok)",
              r"(instagram\.com|vk\.com|facebook\.com|ok\.ru)\/[^\s]+"),
+        ]
+
+        self.DEFAULT_BOT_COMMANDS = [
+            BotCommand(
+                command="/menu",
+                description="меню команд, доступные владельцу/админу бота",
+            ),
+            BotCommand(
+                command="/get_msg",
+                description="посмотреть сообщение бана (исп: /get_msg <db_msg_id>)",
+            ),
+            BotCommand(
+                command="/del_msg",
+                description="удалить сообщение бана (исп: /del_msg <db_msg_id>)",
+            ),
+            BotCommand(
+                command="/ban",
+                description="ограничить пользователя в группах (исп: /ban <tg_user_id>)",
+            ),
+            BotCommand(
+                command="/unban",
+                description="убрать ограничение пользователя в группах (исп: /unban <tg_user_id>)",
+            ),
         ]
 
 

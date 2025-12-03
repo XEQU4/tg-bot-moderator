@@ -35,7 +35,7 @@ async def add_default_variables(config, db) -> list:
                     owner_id, 'owner'
                 )
 
-                log.info(f"Inserted owner: id={owner_id}")
+                log.info(f"[DB] Inserted owner: id={owner_id}")
 
                 for admin_id in admin_ids:
                     await conn.execute(
@@ -51,7 +51,7 @@ async def add_default_variables(config, db) -> list:
                         admin_id, 'admin'
                     )
 
-                    log.info(f"Inserted admin: id={admin_id}")
+                    log.info(f"[DB] Inserted admin: id={admin_id}")
 
                 for group_id in group_ids:
                     await conn.execute(
@@ -67,7 +67,7 @@ async def add_default_variables(config, db) -> list:
                         group_id
                     )
 
-                    log.info(f"Inserted group: id={group_id}")
+                    log.info(f"[DB] Inserted group: id={group_id}")
 
             # Вставляем дефолтные правила, если их ещё нет
             for name, desc, pattern in default_regex_rules:

@@ -25,6 +25,6 @@ class Command(Filter):
 
     async def __call__(self, message: Message) -> bool:
         try:
-            return message.text in self.commands
+            return message.text.split()[0] in self.commands
         except:
             return False

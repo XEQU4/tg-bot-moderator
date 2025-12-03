@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 import pytz
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import BotCommand, BotCommandScopeChat
+from aiogram.types import BotCommandScopeChat
 from apscheduler.jobstores.redis import RedisJobStore
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler_di import ContextSchedulerDecorator
@@ -42,17 +42,12 @@ async def add_admins_to_config_from_database() -> None:
             counter += 1
 
     if counter:
-        log.info(f"Все админы добавлены в конфиг из базы даннх. Количество добавленных: {counter}")
+        log.info(f"[SCHEDULER] All admins have been added to the config from the database. Number added: {counter}")
     else:
-        log.info("Новых админов в базе данных не было найдено.")
+        log.info("[SCHEDULER] No new admins were found in the database.")
 
     # Add default bot commands
-    commands = [
-        BotCommand(
-            command="/menu",
-            description="меню команд, доступные владельцу/админу бота",
-        ),
-    ]
+    commands = config.DEFAULT_BOT_COMMANDS
 
     for admin_id in config.ADMINS:
         with contextlib.suppress(TelegramBadRequest):
@@ -83,8 +78,8 @@ async def start_scheduler() -> None:
             replace_existing=True
         )
 
-        log.info("APSCHEDULER STARTED SUCCESSFULLY!")
+        log.info("[SCHEDULER] Apscheduler started successfully!")
 
     except Exception as e:
-        log.critical(f"FAILED TO START APSCHEDULER: {e}")
+        log.critical(f"[SCHEDULER] Failed to start apscheduler: {e}")
         raise

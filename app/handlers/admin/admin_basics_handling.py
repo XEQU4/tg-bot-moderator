@@ -19,13 +19,13 @@ log = logging.getLogger(__name__)
 
 @router.message(Command(['start', 'menu']))
 async def cmd_start_cmd_menu(message: Message, state: FSMContext) -> None:
-    log.info(f"[handler start/menu] user={message.from_user.id}")
+    log.info(f"[HANDLER:start/menu] user={message.from_user.id}")
 
     await del_sticker(message, state)
 
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
-    log.debug(f"[handler start/menu] clearing {len(cancel_messages)} cancel messages")
+    log.debug(f"[HANDLER:start/menu] clearing {len(cancel_messages)} cancel messages")
 
     for msg_id in cancel_messages:
         with contextlib.suppress(Exception):
@@ -34,7 +34,7 @@ async def cmd_start_cmd_menu(message: Message, state: FSMContext) -> None:
     await state.clear()
     await send_sticker(message, state)
 
-    log.debug("[handler start/menu] sending main menu")
+    log.debug("[HANDLER:start/menu] sending main menu")
     text = "Доброго времени суток. Рад вас видеть! Ваша роль — <b>Админ</b>."
     markup = await IKB.start_menu(is_owner=False)
 
@@ -43,7 +43,7 @@ async def cmd_start_cmd_menu(message: Message, state: FSMContext) -> None:
 
 @router.callback_query(F.data == 'back_to_main_menu')
 async def clb_back_to_main_menu(query: CallbackQuery, state: FSMContext) -> None:
-    log.info(f"[handler back_to_main_menu] user={query.from_user.id}")
+    log.info(f"[HANDLER:back_to_main_menu] user={query.from_user.id}")
 
     await query.message.delete()
     await del_sticker(query, state)

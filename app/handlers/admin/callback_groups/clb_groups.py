@@ -11,7 +11,7 @@ from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.keybords.admin_ikb import IKB
 from app.utils.browsing import get_browsing_list
-from app.utils.edit_text import edit_text
+from app.utils.text import edit_text
 from app.utils.sticker import del_sticker
 
 router = Router()
@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 @router.callback_query(F.data.in_({'groups', 'now_groups', 'next_groups'}))
 async def clb_groups(query_message: CallbackQuery | Message, state: FSMContext) -> None:
     user_id = query_message.from_user.id
-    log.info(f"[handler groups] user={user_id} action={query_message.data}")
+    log.info(f"[HANDLER:groups] user={user_id} action={query_message.data}")
 
     data = await state.get_data()
     groups = []
@@ -33,45 +33,45 @@ async def clb_groups(query_message: CallbackQuery | Message, state: FSMContext) 
     # загружаем список групп бота из стейта если листается now/next
     if isinstance(query_message, CallbackQuery) and query_message.data in ('now_groups', 'next_groups'):
         groups = data.get('groups_list', [])
-        log.debug(f"[handler groups] using state groups_list, count={len(groups)}")
+        log.debug(f"[HANDLER:groups] using state groups_list, count={len(groups)}")
 
     # если пусто — грузим заново
     if not groups:
         group_ids = await get_all_group_ids_from_db()
-        log.debug(f"[handler groups] found {len(group_ids)} user_ids={group_ids}")
+        log.debug(f"[HANDLER:groups] found {len(group_ids)} user_ids={group_ids}")
 
-        log.debug("[handler groups] loading fresh user info from Telegram API")
+        log.debug("[HANDLER:groups] loading fresh user info from Telegram API")
         for group_id in group_ids:
             try:
                 group_data = await bot.get_chat(group_id)
                 title = group_data.title
             except TelegramBadRequest:
-                log.warning(f"[handler groups] cannot fetch name for user_id={user_id}")
+                log.warning(f"[HANDLER:groups] cannot fetch name for user_id={user_id}")
                 title = "–"
 
             groups.append({"group_id": group_id, "title": title})
 
         await state.update_data(groups_list=groups)
-        log.debug(f"[handler groups] groups_list saved to state, count={len(groups)}")
+        log.debug(f"[HANDLER:groups] groups_list saved to state, count={len(groups)}")
 
     # пагинация
     groups = await get_browsing_list(query_message, state, groups, 'groups')
     text = "Список групп где включен бот"
     markup = await IKB.groups_menu(groups=groups)
 
-    log.debug("[handler groups] sending group list page")
+    log.debug("[HANDLER:groups] sending group list page")
 
     await edit_text(query_message=query_message, text=text, markup=markup, handler='groups')
 
 
 @router.callback_query(F.data == 'back_to_groups_menu')
 async def clb_back_to_groups_menu(query: CallbackQuery, state: FSMContext) -> None:
-    log.info(f"[handler back_to_groups_menu] user={query.from_user.id}")
+    log.info(f"[HANDLER:back_to_groups_menu] user={query.from_user.id}")
 
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
 
-    log.debug(f"[handler back_to_groups_menu] deleting {len(cancel_messages)} temp messages")
+    log.debug(f"[HANDLER:back_to_groups_menu] deleting {len(cancel_messages)} temp messages")
 
     for msg_id in cancel_messages:
         with contextlib.suppress(Exception):
@@ -79,18 +79,18 @@ async def clb_back_to_groups_menu(query: CallbackQuery, state: FSMContext) -> No
 
     cancel_text = data.get('cancel_text')
     if cancel_text:
-        log.debug("[handler back_to_groups_menu] sending cancel_text")
+        log.debug("[HANDLER:back_to_groups_menu] sending cancel_text")
         await bot.send_message(query.message.chat.id, cancel_text)
 
     await state.clear()
-    log.debug("[handler back_to_groups_menu] state cleared")
+    log.debug("[HANDLER:back_to_groups_menu] state cleared")
 
     await clb_groups(query, state)
 
 
 @router.callback_query(F.data.in_({'groups_help'}))
 async def clb_groups_help(query: CallbackQuery, state: FSMContext) -> None:
-    log.info(f"[handler groups_help] user={query.from_user.id}")
+    log.info(f"[HANDLER:groups_help] user={query.from_user.id}")
 
     await del_sticker(query, state)
 

@@ -10,7 +10,7 @@ from app.db.methods.regexes import get_all_regex_rules, set_regex_rule_enabled, 
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.keybords.admin_ikb import IKB
-from app.utils.edit_text import edit_text
+from app.utils.text import edit_text
 from app.utils.sticker import del_sticker
 
 router = Router()
@@ -33,7 +33,7 @@ def serialize_regexes(rows: list[dict]) -> list[dict]:
 @router.callback_query(F.data.in_({'regexes'}) | F.data.startswith('regex_turn-') | F.data.startswith('regex_restrict-'))
 async def clb_regexes(query_message: CallbackQuery | Message, state: FSMContext) -> None:
     user_id = query_message.from_user.id
-    log.info(f"[handler regexes] user={user_id} action={query_message.data}")
+    log.info(f"[HANDLER:regexes] user={user_id} action={query_message.data}")
 
     regexes = serialize_regexes(await get_all_regex_rules())
     data_val = query_message.data
@@ -48,7 +48,7 @@ async def clb_regexes(query_message: CallbackQuery | Message, state: FSMContext)
                 await set_regex_rule_enabled(r["id"], r["enabled"])
 
                 log.info(
-                    f"[handler regexes] toggle_enabled id={regex_id} new_state={r['enabled']}"
+                    f"[HANDLER:regexes] toggle_enabled id={regex_id} new_state={r['enabled']}"
                 )
                 break
 
@@ -62,32 +62,32 @@ async def clb_regexes(query_message: CallbackQuery | Message, state: FSMContext)
                 await set_regex_rule_restrict(r["id"], r["restrict"])
 
                 log.info(
-                    f"[handler regexes] toggle_restrict id={regex_id} new_state={r['restrict']}"
+                    f"[HANDLER:regexes] toggle_restrict id={regex_id} new_state={r['restrict']}"
                 )
                 break
 
     # сохранить новое состояние
     await state.update_data(regexes_list=regexes)
-    log.debug(f"[handler regexes] regexes_list updated count={len(regexes)}")
+    log.debug(f"[HANDLER:regexes] regexes_list updated count={len(regexes)}")
 
     await bot.send_chat_action(user_id, 'typing')
 
     text = "Список регулярных выражений"
     markup = await IKB.regexes_menu(regexes=regexes)
 
-    log.debug("[handler regexes] sending updated regexes list")
+    log.debug("[HANDLER:regexes] sending updated regexes list")
 
     await edit_text(query_message=query_message, text=text, markup=markup, handler='regexes')
 
 
 @router.callback_query(F.data == 'back_to_regexes_menu')
 async def clb_back_to_regexes_menu(query: CallbackQuery, state: FSMContext) -> None:
-    log.info(f"[handler back_to_regexes_menu] user={query.from_user.id}")
+    log.info(f"[HANDLER:back_to_regexes_menu] user={query.from_user.id}")
 
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
 
-    log.debug(f"[handler back_to_regexes_menu] deleting {len(cancel_messages)} temp messages")
+    log.debug(f"[HANDLER:back_to_regexes_menu] deleting {len(cancel_messages)} temp messages")
 
     for msg_id in cancel_messages:
         with contextlib.suppress(Exception):
@@ -95,18 +95,18 @@ async def clb_back_to_regexes_menu(query: CallbackQuery, state: FSMContext) -> N
 
     cancel_text = data.get('cancel_text')
     if cancel_text:
-        log.debug("[handler back_to_regexes_menu] sending cancel_text")
+        log.debug("[HANDLER:back_to_regexes_menu] sending cancel_text")
         await bot.send_message(query.message.chat.id, cancel_text)
 
     await state.clear()
-    log.debug("[handler back_to_regexes_menu] state cleared")
+    log.debug("[HANDLER:back_to_regexes_menu] state cleared")
 
     await clb_regexes(query, state)
 
 
 @router.callback_query(F.data.in_({'regexes_help'}))
 async def clb_regexes_help(query: CallbackQuery, state: FSMContext) -> None:
-    log.info(f"[handler regexes_help] user={query.from_user.id}")
+    log.info(f"[HANDLER:regexes_help] user={query.from_user.id}")
 
     await del_sticker(query, state)
 

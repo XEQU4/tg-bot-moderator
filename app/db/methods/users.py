@@ -10,7 +10,7 @@ async def get_all_banned_users_from_db() -> list[int]:
     Fetches all users marked as banned in the database.
     """
 
-    log.debug("[get_all_banned_users] Fetching all banned users")
+    log.debug("[DB] Fetching all banned users")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -21,7 +21,7 @@ async def get_all_banned_users_from_db() -> list[int]:
     user_ids = [int(r["user_id"]) for r in rows]
 
     log.debug(
-        f"[get_all_banned_users] Loaded {len(user_ids)} banned users: {user_ids}"
+        f"[DB] Loaded {len(user_ids)} banned users: {user_ids}"
     )
     return user_ids
 
@@ -31,7 +31,7 @@ async def ban_user_in_db(user_id: int) -> bool:
     Sets the user status to banned. Admins and owners cannot be banned.
     """
 
-    log.info(f"[ban_user] Attempting to ban user_id={user_id}")
+    log.info(f"[DB] Attempting to ban user_id={user_id}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -43,11 +43,11 @@ async def ban_user_in_db(user_id: int) -> bool:
 
         if row:
             status = row["status"]
-            log.debug(f"[ban_user] Current status of user_id={user_id}: {status}")
+            log.debug(f"[DB] Current status of user_id={user_id}: {status}")
 
             if status in ("admin", "owner"):
                 log.warning(
-                    f"[ban_user] Blocking prevented: user_id={user_id} is {status}"
+                    f"[DB] Blocking prevented: user_id={user_id} is {status}"
                 )
                 return False
 
@@ -63,7 +63,7 @@ async def ban_user_in_db(user_id: int) -> bool:
             user_id
         )
 
-    log.info(f"[ban_user] User banned: user_id={row['user_id']}")
+    log.info(f"[DB] User banned: user_id={row['user_id']}")
     return int(row["user_id"])
 
 
@@ -72,7 +72,7 @@ async def unban_user_from_db(user_id: int) -> bool:
     Removes the banned status from the user if it exists.
     """
 
-    log.info(f"[unban_user] Attempting to unban user_id={user_id}")
+    log.info(f"[DB] Attempting to unban user_id={user_id}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -86,10 +86,10 @@ async def unban_user_from_db(user_id: int) -> bool:
         )
 
     if row:
-        log.info(f"[unban_user] User unbanned: user_id={user_id}")
+        log.info(f"[DB] User unbanned: user_id={user_id}")
         return True
 
-    log.warning(f"[unban_user] User is not banned or doesn't exist: user_id={user_id}")
+    log.warning(f"[DB] User is not banned or doesn't exist: user_id={user_id}")
     return False
 
 
@@ -98,7 +98,7 @@ async def is_user_banned(user_id: int) -> bool:
     Checks whether the user is marked as banned.
     """
 
-    log.debug(f"[is_banned] Checking ban status for user_id={user_id}")
+    log.debug(f"[DB] Checking ban status for user_id={user_id}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
@@ -108,10 +108,10 @@ async def is_user_banned(user_id: int) -> bool:
         )
 
     if not row:
-        log.debug(f"[is_banned] User not found: user_id={user_id}")
+        log.debug(f"[DB] User not found: user_id={user_id}")
         return False
 
     banned = row["status"] == "banned"
-    log.debug(f"[is_banned] user_id={user_id} banned={banned}")
+    log.debug(f"[DB] user_id={user_id} banned={banned}")
 
     return banned

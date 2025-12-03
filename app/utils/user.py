@@ -35,7 +35,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
         str: A formatted report containing successful and failed restrictions.
     """
 
-    log.info(f"Started restricting user {user_id} in all groups")
+    log.info(f"[restrict_user_in_groups] Started restricting user {user_id} in all groups")
     group_ids = await get_all_group_ids_from_db()
 
     succeeded = []
@@ -127,6 +127,117 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
     return return_text
 
 
+async def unrestrict_user_in_groups(user_id: int, bot: Bot) -> str:
+    """
+    Removes message restrictions from a user in all groups where the bot has admin rights.
+
+    Args:
+        user_id (int): Telegram user ID to unrestrict.
+        bot (Bot): Instance of the bot used to perform API requests.
+
+    Returns:
+        str: A formatted report containing successful and failed unrestrictions.
+    """
+
+    log.info(f"[unrestrict_user_in_groups] Started unrestricting user {user_id} in all groups")
+    group_ids = await get_all_group_ids_from_db()
+
+    succeeded = []
+    failed = []
+
+    for group_id in group_ids:
+        try:
+            await bot.restrict_chat_member(
+                chat_id=group_id,
+                user_id=user_id,
+                permissions=ChatPermissions(
+                    can_send_messages=True,
+                    can_send_audios=True,
+                    can_send_documents=True,
+                    can_send_photos=True,
+                    can_send_videos=True,
+                    can_send_video_notes=True,
+                    can_send_voice_notes=True,
+                    can_send_polls=True,
+                    can_send_other_messages=True,
+                    can_add_web_page_previews=True,
+                )
+            )
+
+            log.info(f"[unrestrict_user_in_groups] User {user_id} successfully unrestricted in group {group_id}")
+            succeeded.append(group_id)
+
+        except TelegramRetryAfter as e:
+            log.warning(
+                f"[unrestrict_user_in_groups] Rate limit reached while unrestricting user {user_id} in group {group_id}. "
+                f"Waiting {e.retry_after} seconds."
+            )
+            await asyncio.sleep(e.retry_after)
+            failed.append((group_id, f"Лимит: {e.retry_after} сек."))
+            continue
+
+        except TelegramForbiddenError as e:
+            log.warning(
+                f"[unrestrict_user_in_groups] Insufficient rights to unrestrict user {user_id} in group {group_id}: {e}"
+            )
+            failed.append((group_id, "Нет прав / бот не админ / бот кикнут"))
+            continue
+
+        except TelegramBadRequest as e:
+            log.warning(
+                f"[unrestrict_user_in_groups] BadRequest while unrestricting user {user_id} in group {group_id}: {e}"
+            )
+            failed.append((group_id, "Некорректный чат / пользователь не найден / админ"))
+            continue
+
+        except TelegramAPIError as e:
+            log.error(
+                f"[unrestrict_user_in_groups] Telegram API error while unrestricting user {user_id} in group {group_id}: {e}"
+            )
+            failed.append((group_id, f"Ошибка API: {e}"))
+            continue
+
+        except Exception as e:
+            log.exception(
+                f"[unrestrict_user_in_groups] Unexpected error while unrestricting user {user_id} in group {group_id}: {e}"
+            )
+            failed.append((group_id, f"Неожиданная ошибка: {e}"))
+            continue
+
+    return_text = (
+        f"Отчет о снятии ограничений с пользователя {user_id}:\n"
+        f"🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}\n\n"
+    )
+
+    log.info(
+        f"[unrestrict_user_in_groups] Unrestriction process for user {user_id} completed. "
+        f"Successful: {len(succeeded)}, Failed: {len(failed)}"
+    )
+
+    if succeeded:
+        return_text += "Группы, где ограничения сняты:\n"
+        for idx, gid in enumerate(succeeded, 1):
+            return_text += f"{idx}. <code>{gid}</code>\n"
+        return_text += "\n"
+
+        log.info(
+            f"[unrestrict_user_in_groups] Groups where unrestriction succeeded: {', '.join(map(str, succeeded))}"
+        )
+
+    if failed:
+        return_text += "Группы, где снятие ограничений не удалось:\n"
+        for idx, (gid, reason) in enumerate(failed, 1):
+            return_text += f"{idx}. <code>{gid}</code>: {reason}\n"
+        return_text += "\n"
+
+        details = "; ".join(f"{gid} ({reason})" for gid, reason in failed)
+        log.warning(
+            f"[unrestrict_user_in_groups] Groups where unrestriction failed: {details}"
+        )
+
+    return return_text
+
+
 async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
     """
     Checks whether a user's message triggers a ban rule and performs the required actions.
@@ -191,9 +302,9 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                     f"🆔 Телеграмм ID пользователя: {user_id}\n\n"
                     f"📝 Действия бота после обнаружения: Ограничение пользователя в отправке сообщений в группах\n"
                     f"{result_text}"
-                    f"<i>💡 Для просмотра сообщения бана вопсользуйтесь командой – "
+                    f"<i>💡 Для просмотра сообщения бана воспользуйтесь командой – "
                     f"<code>/get_msg {message_data['id']}</code></i>\n"
-                    f"<i>💡 Для разбана пользователя вопсользуйтесь командой – "
+                    f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
                     f"<code>/unban {user_id}</code></i>\n"
                 )
 
@@ -206,7 +317,7 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                     log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
                     result_text += (
                         f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
-                        f"<code>/unban {user_id}</code></i>\n"
+                        f"<code>/unban_user {user_id}</code></i>\n"
                     )
                     await ban_user_in_db(user_id)
                     log.info(f"[check_message_and_doit] User {user_id} added to ban database")

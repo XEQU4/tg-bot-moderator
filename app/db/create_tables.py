@@ -8,6 +8,7 @@ log = logging.getLogger(__name__)
 
 
 async def create_tables() -> None:
+    log.info("[DB] Initializing database tables...")
     pool = await db.get_pool()
 
     async with pool.acquire() as conn:
@@ -62,7 +63,7 @@ async def create_tables() -> None:
                 )
 
         except exceptions.PostgresError as err:
-            log.critical(f"TABLES ARE NOT CREATED, SO THE BOT IS STOPPED! ERROR - {err}")
+            log.critical(f"[DB] Tables are not created, so the bot is stopped! Error - {err}")
             raise err
         else:
-            log.info("ALL TABLES HAVE BEEN CREATED IN THE DATABASE!")
+            log.info("[DB] All tables have been created in the database!")

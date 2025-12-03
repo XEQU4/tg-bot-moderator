@@ -7,6 +7,7 @@ from app.handlers.admin.callback_users import clb_users
 from app.handlers.admin.callback_messages import clb_messages
 from app.handlers.admin.callback_regexes import clb_regexes
 from app.handlers.admin.callback_groups import clb_groups
+from app.handlers.admin.commands import cmd_messages, cmd_users
 
 
 async def connect_routers(dp: Dispatcher) -> None:
@@ -26,6 +27,9 @@ async def connect_routers(dp: Dispatcher) -> None:
     dp.include_router(clb_regexes.router)
 
     dp.include_router(clb_groups.router)
+
+    dp.include_router(cmd_messages.router)
+    dp.include_router(cmd_users.router)
 
     # Owner routers
     dp.include_router(owner_basics_handling.router)

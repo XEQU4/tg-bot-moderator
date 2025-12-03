@@ -20,8 +20,49 @@ def check_message_type(message: Message) -> tuple[str, str, str | None]:
         return "voice", "Голосовое сообщение", message.voice.file_unique_id
     elif message.document:
         return "document", "Документ", message.document.file_unique_id
-    else:
+    elif message.text:
         return "text", "Текст", None
+    return None, None, None
+
+
+def get_russian_msg_type(type_: str) -> str:
+    """
+    Переводит тип сообщения бана на русский с английского
+
+    :param type_: тип сообщения бана
+    :return: строка на русском
+    """
+    if type_ == "photo":
+        return "Фото материал"
+    elif type_ == "video":
+        return "Видео материал"
+    elif type_ == "sticker":
+        return "Стикер"
+    elif type_ == "gif":
+        return "Гифка"
+    elif type_ == "voice":
+        return "Голосовое сообщение"
+    elif type_ == "document":
+        return "Документ"
+    else:
+        return "Текст"
+
+
+def get_russian_msg_match_type(type_: str) -> str:
+    """
+    Переводит тип проверки сообщения бана на русский с английского
+
+    :param type_: тип проверки сообщения бана
+    :return: строка на русском
+    """
+    if type_ == "exact":
+        return "Полное совпадение (текст)"
+    elif type_ == "substring":
+        return "Сообщение бана как подстрока (текст)"
+    elif type_ == "link":
+        return "Ссылка должна быть в сообщений"
+    else:
+        return "По телеграмм ID файла"
 
 
 def extract_links(message: Message) -> list[str]:

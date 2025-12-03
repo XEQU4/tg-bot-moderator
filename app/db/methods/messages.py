@@ -1,5 +1,6 @@
 import logging
 import re
+from typing import Any
 
 from aiogram.types import Message
 
@@ -20,10 +21,9 @@ async def add_banned_content(content_type: str, match_type: str, pattern: str, a
     :param added_by: admin user_id who added the rule
     :return: id of the created rule
     """
-
-    log.info(f"[add_banned_content] add rule | type={content_type} match={match_type} pattern={pattern}")
-
+    log.info(f"[DB] add rule | type={content_type} match={match_type} pattern={pattern}")
     pool = await db.get_pool()
+
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
             """
@@ -35,7 +35,7 @@ async def add_banned_content(content_type: str, match_type: str, pattern: str, a
         )
 
     rid = int(row["id"])
-    log.info(f"[add_banned_content] rule added | id={rid}")
+    log.info(f"[DB] rule added | id={rid}")
     return rid
 
 
@@ -46,10 +46,9 @@ async def delete_banned_content(rule_id: int) -> bool:
     :param rule_id: rule ID
     :return: True if deleted, False if rule does not exist
     """
-
-    log.info(f"[delete_banned_content] del rule | id={rule_id}")
-
+    log.info(f"[DB] del rule | id={rule_id}")
     pool = await db.get_pool()
+
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
             "DELETE FROM banned_content WHERE id = $1 RETURNING id;",
@@ -57,10 +56,9 @@ async def delete_banned_content(rule_id: int) -> bool:
         )
 
     if row:
-        log.info(f"[delete_banned_content] rule deleted | id={rule_id}")
+        log.info(f"[DB] rule deleted | id={rule_id}")
         return True
-
-    log.warning(f"[delete_banned_content] rule not found | id={rule_id}")
+    log.warning(f"[DB] rule not found | id={rule_id}")
     return False
 
 
@@ -69,14 +67,13 @@ async def get_all_banned_content() -> list[dict]:
     :return: List of all banned content rules in full dict form:
              [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
     """
-
-    log.debug("[get_all_banned_content] fetch all rules")
-
+    log.debug("[DB] fetch all rules")
     pool = await db.get_pool()
+
     async with pool.acquire() as conn:
         rows = await conn.fetch("SELECT * FROM banned_content ORDER BY id DESC;")
 
-    log.debug(f"[get_all_banned_content] loaded {len(rows)} rules")
+    log.debug(f"[DB] loaded {len(rows)} rules")
     return [dict(r) for r in rows]
 
 
@@ -85,138 +82,139 @@ async def get_banned_content_by_type(content_type: str) -> list[dict]:
     :return: List of rules filtered by content type:
              [{"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}, ...]
     """
-
-    log.debug(f"[get_banned_content_by_type] fetch rules | type={content_type}")
-
+    log.debug(f"[DB] fetch rules | type={content_type}")
     pool = await db.get_pool()
+
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             "SELECT * FROM banned_content WHERE type = $1 ORDER BY created_at DESC;",
             content_type
         )
 
-    log.debug(f"[get_banned_content_by_type] loaded {len(rows)} rules | type={content_type}")
+    log.debug(f"[DB] loaded {len(rows)} rules | type={content_type}")
     return [dict(r) for r in rows]
 
 
-async def is_message_banned(message: Message) -> dict:
+async def get_banned_content_by_id(banned_msg_id: str | int) -> dict | None:
+    """
+    :return: Rule by id. If no rule, return None:
+             {"id": ..., "type": ..., "match_type": ..., "pattern": ..., "added_by": ..., "created_at": ...}
+    """
+    log.debug(f"[DB] fetch rule | id={banned_msg_id}")
+    pool = await db.get_pool()
+
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT * FROM banned_content WHERE id = $1;",
+            banned_msg_id
+        )
+
+    if not row:
+        log.warning(f"[DB] rule not found | id={banned_msg_id}")
+        return None
+    log.debug(f"[DB] rule loaded | id={banned_msg_id} | data={dict(row)}")
+    return dict(row)
+
+
+async def is_message_banned(message: Message) -> dict[str, Any]:
     """
     Check whether a message contains banned content.
-    Returns dict of the form:
+    Returns:
     {
-        "banned": True|False,
-        "id": ...,
-        "rule": ...,
-        "type": ...,
-        "description": ...,
-        "restrict": True|False
+        "banned": bool,
+        "id": int | None,
+        "rule": str | None,
+        "type": str | None,
+        "description": str | None,
+        "restrict": bool | None
     }
     """
+    msg_type, description, file_id = check_message_type(message)
+    if msg_type is None and description is None and file_id is None:
+        return None
 
-    text = message.text or message.caption or ""
-    text = text[:2000]
+    text = (message.text or message.caption or "")[:2000]
     links = extract_links(message)
-    type_, description, file_id = check_message_type(message)
 
-    log.debug(
-        f"[is_banned] start | type={type_}, text_len={len(text)}, file_id={file_id}, links={links}"
-    )
+    log.debug(f"[DB][ban:check] start | type={msg_type}, len={len(text)}, file_id={file_id}, links={len(links)}")
 
     pool = await db.get_pool()
     async with pool.acquire() as conn:
-        # кастомные правила
-        rows = await conn.fetch(
-            "SELECT match_type, pattern, id FROM banned_content WHERE LOWER(type) IN ($1, 'any');",
-            type_
+        rules = await conn.fetch(
+            """
+            SELECT id, match_type, pattern
+            FROM banned_content
+            WHERE LOWER(type) IN ($1, 'any');
+            """,
+            msg_type.lower()
         )
 
-        log.debug(
-            f"[is_banned] custom_rules_loaded: {len(rows)} rules for type={type_}"
-        )
+    log.debug(f"[DB][ban:check] loaded {len(rules)} custom rules for type={msg_type}")
 
-    for row in rows:
-        match_type, pattern, rid = row["match_type"], row["pattern"], row['id']
+    def match_exact(pattern_: str) -> bool:
+        return text == pattern_
 
-        if match_type == "exact" and text == pattern:
-            log.info(
-                f"[is_banned] MATCH exact | rule_id={rid} | pattern='{pattern}' | text_match='{text}'"
-            )
+    def match_substring(pattern_: str) -> bool:
+        return pattern_ in text
+
+    def match_link(pattern_: str) -> bool:
+        return any(pattern_ in link for link in links)
+
+    def match_file(pattern_: str) -> bool:
+        return file_id is not None and file_id == pattern_
+
+    matchers = {
+        "exact": match_exact,
+        "substring": match_substring,
+        "link": match_link,
+        "file_id": match_file,
+    }
+
+    for rule in rules:
+        r_type = rule["match_type"]
+        pattern = rule["pattern"]
+        rid = rule["id"]
+
+        matcher = matchers.get(r_type)
+        if matcher and matcher(pattern):
+            log.info(f"[DB][ban:match] {r_type} | rule_id={rid} | pattern={pattern}")
+
+            description_full = description
+            if r_type == "exact":
+                description_full += " | Полное совпадение"
+            elif r_type == "substring":
+                description_full += " | Подстрока внутри"
+            elif r_type == "link":
+                description_full += " | Ссылка внутри"
+
             return {
                 "banned": True,
-                "id": row['id'],
+                "id": rid,
                 "rule": pattern,
-                "type": "exact",
-                "description": description + " | Полное совпадение",
-                "restrict": False
-            }
-        elif match_type == "substring" and pattern in text:
-            log.info(
-                f"[is_banned] MATCH substring | rule_id={rid} | pattern='{pattern}' | text_part_found=True"
-            )
-            return {
-                "banned": True,
-                "id": row['id'],
-                "rule": pattern,
-                "type": "substring",
-                "description": description + " | Подстрока внутри",
-                "restrict": False
-            }
-        elif match_type == "link" and any(pattern in link for link in links):
-            log.info(
-                f"[is_banned] MATCH link | rule_id={rid} | pattern='{pattern}' | matched_links={links}"
-            )
-            return {
-                "banned": True,
-                "id": row['id'],
-                "rule": pattern,
-                "type": "link",
-                "description": description + " | Ссылка внутри",
-                "restrict": False
-            }
-        elif match_type == "file_id" and file_id and file_id == pattern:
-            log.info(
-                f"[is_banned] MATCH file_id | rule_id={rid} | pattern='{pattern}'"
-            )
-            return {
-                "banned": True,
-                "id": row['id'],
-                "rule": pattern,
-                "type": "file_id",
-                "description": description,
+                "type": r_type,
+                "description": description_full,
                 "restrict": False
             }
 
-    regex_rows = await get_enabled_regex_rules()
+    regex_rules = await get_enabled_regex_rules()
+    log.debug(f"[DB][ban:check] regex_rules={len(regex_rules)}")
 
-    log.debug(
-        f"[is_banned] regex_rules_loaded: {len(regex_rows)}"
-    )
-
-    for row in regex_rows:
-        regex_pattern = row["pattern"]
-        name = row["name"]
+    for r in regex_rules:
+        pattern = r["pattern"]
         try:
-            if re.search(row["pattern"], text, re.IGNORECASE):
-                log.info(
-                    f"[is_banned] MATCH regex | name='{name}' | pattern='{regex_pattern}'"
-                )
+            if re.search(pattern, text, re.IGNORECASE):
+                log.info(f"[DB][ban:match] regex | name={r['name']} | pattern={pattern}")
                 return {
                     "banned": True,
                     "id": None,
-                    "rule": row["pattern"],
+                    "rule": pattern,
                     "type": "regex",
-                    "description": row["description"],
-                    "restrict": row["restrict"]
+                    "description": r["description"],
+                    "restrict": r["restrict"]
                 }
         except re.error:
-            log.error(
-                f"[is_banned] regex_error | name='{name}' | pattern='{regex_pattern}'"
-            )
+            log.error(f"[DB][ban:regex_error] invalid regex | pattern={pattern}")
             continue
 
-    log.debug(
-        f"[is_banned] no_match | type={type_}, text_len={len(text)}, links_count={len(links)}"
-    )
-    return {
-        "banned": False,
-    }
+    log.debug(f"[DB][ban:check] no_match | type={msg_type}, text_len={len(text)}, links={len(links)}")
+    return {"banned": False}

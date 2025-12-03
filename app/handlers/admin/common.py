@@ -13,5 +13,5 @@ log = logging.getLogger(__name__)
 
 @router.callback_query(F.data == 'pass')
 async def clb_pass(query: CallbackQuery) -> None:
-    log.debug(f"[handler pass] user={query.from_user.id}")
+    log.debug(f"[HANDLER:pass] user={query.from_user.id}")
     await query.answer()
