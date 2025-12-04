@@ -17,3 +17,16 @@ class GroupAdd(StatesGroup):
 
 class GroupDel(StatesGroup):
     confirm = State()
+
+
+class MessageDel(StatesGroup):
+    confirm = State()
+
+
+class UserAdd(StatesGroup):
+    wait_user_id = State()
+    confirm = State()
+
+
+class UserDel(StatesGroup):
+    confirm = State()

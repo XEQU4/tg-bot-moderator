@@ -207,6 +207,63 @@ class IKB:
             inline_keyboard=keyboard,
         )
 
+    @staticmethod
+    async def user_add_menu() -> InlineKeyboardMarkup:
+        """
+        Build menu for adding a new banned user.
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🔗 Получить ID пользователя', url='https://t.me/username_to_id_bot'),
+            ],
+            [
+                InlineKeyboardButton(text='◀️', callback_data='back_to_users_menu'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def user_add_wait_menu(user_id: int | str) -> InlineKeyboardMarkup:
+        """
+        Confirmation keyboard before adding a new banned user.
+
+        :param user_id: ID of the future banned user
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_users_menu'),
+                InlineKeyboardButton(text='✅ Забанить', callback_data=f'user_add-{user_id}'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def user_del_wait_menu(user_id: int | str) -> InlineKeyboardMarkup:
+        """
+        Confirmation keyboard before removing a banned user.
+
+        :param user_id: user ID to remove
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_users_menu'),
+                InlineKeyboardButton(text='✅ Разбанить', callback_data=f'user_del-{user_id}'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
     '''----------------------------------------------------------------------------------------------------'''
 
     @staticmethod
@@ -251,6 +308,25 @@ class IKB:
                 InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
             ]
         )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def message_del_wait_menu(rule_id: int | str) -> InlineKeyboardMarkup:
+        """
+        Confirmation keyboard before removing a banned message.
+
+        :param rule_id: rule ID to remove
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_messages_menu'),
+                InlineKeyboardButton(text='✅ Удалить', callback_data=f'rule_del-{rule_id}'),
+            ]
+        ]
 
         return InlineKeyboardMarkup(
             inline_keyboard=keyboard,

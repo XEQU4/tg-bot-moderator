@@ -61,6 +61,7 @@ async def clb_group_del(query: CallbackQuery, state: FSMContext) -> None:
         cancel_messages.append(msg.message_id)
 
     await state.update_data(cancel_messages=cancel_messages)
+    return None
 
 
 @router.callback_query(GroupDel.confirm, F.data.startswith('group_del-'))
@@ -72,7 +73,7 @@ async def clb_group_del_confirm(query: CallbackQuery, state: FSMContext) -> None
     group_title = data.get("group_title", "—")
 
     log.info(
-        "GroupDel | confirm delete | group_id=%s | owner=%s",
+        "GroupDel | confirm delete | group_id=%s | owner/admin=%s",
         group_id, query.from_user.id
     )
 

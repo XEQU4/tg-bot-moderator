@@ -3,9 +3,9 @@ from aiogram import Dispatcher
 from app.handlers import delete_messages
 from app.handlers.admin import admin_basics_handling, common, add_ban_message
 from app.handlers.admin.callback_groups import clb_groups, group_add, group_del
-from app.handlers.admin.callback_messages import clb_messages
+from app.handlers.admin.callback_messages import clb_messages, message_del
 from app.handlers.admin.callback_regexes import clb_regexes
-from app.handlers.admin.callback_users import clb_users
+from app.handlers.admin.callback_users import clb_users, user_add, user_del
 from app.handlers.admin.commands import cmd_messages, cmd_users
 from app.handlers.admin.owner import owner_basics_handling
 from app.handlers.admin.owner.callback_admins import admin_add, admin_del, clb_admins
@@ -22,8 +22,11 @@ async def connect_routers(dp: Dispatcher) -> None:
     dp.include_router(common.router)
 
     dp.include_router(clb_users.router)
+    dp.include_router(user_add.router)
+    dp.include_router(user_del.router)
 
     dp.include_router(clb_messages.router)
+    dp.include_router(message_del.router)
 
     dp.include_router(clb_regexes.router)
 
