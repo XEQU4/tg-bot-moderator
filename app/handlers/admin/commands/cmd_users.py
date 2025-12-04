@@ -23,7 +23,8 @@ async def cmd_ban(message: Message) -> None:
     parts = message.text.split()
     if len(parts) < 2:
         return await message.answer(
-            text="💡 Используйте команду так: /ban <tg_user_id>\nНапример: /ban 784561378"
+            text="💡 Используйте команду так: /ban <tg_user_id>\nНапример: /ban 784561378",
+            parse_mode=None
         )
 
     try:
@@ -71,7 +72,8 @@ async def cmd_unban(message: Message) -> None:
     parts = message.text.split()
     if len(parts) < 2:
         return await message.answer(
-            text="💡 Используйте команду так: /unban <tg_user_id>\nНапример: /unban 784561378"
+            text="💡 Используйте команду так: /unban <tg_user_id>\nНапример: /unban 784561378",
+            parse_mode=None
         )
 
     try:

@@ -33,6 +33,7 @@ async def cmd_get_msg(query_message: Message | CallbackQuery) -> None:
             return await callback.answer("ID повреждён или неверный.", show_alert=True)
 
         message = callback.message
+        await query_message.answer()
 
     else:
         message: Message = query_message

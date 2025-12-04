@@ -40,7 +40,18 @@ async def clb_messages(query_message: CallbackQuery | Message, state: FSMContext
         banned_message_ids = [row['id'] for row in banned_messages]
         log.debug(f"[HANDLER:messages] found {len(banned_messages)} banned_message_ids={banned_message_ids}")
 
-        await state.update_data(banned_messages_list=banned_messages)
+        safe_list = []
+        for row in banned_messages:
+            safe_list.append({
+                "id": row['id'],
+                "type": row['type'],
+                "match_type": row['match_type'],
+                "pattern": row['pattern'],
+                "added_by": row['added_by'],
+                "created_at": row['created_at'].isoformat() if row['created_at'] else None,
+            })
+
+        await state.update_data(banned_messages_list=safe_list)
         log.debug(f"[HANDLER:messages] banned_messages_list saved to state, count={len(banned_messages)}")
 
     # пагинация

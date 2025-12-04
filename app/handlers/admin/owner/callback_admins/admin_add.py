@@ -37,7 +37,8 @@ async def clb_admin_add(query: CallbackQuery, state: FSMContext) -> None:
 
     await state.set_state(AdminAdd.wait_admin_id)
     await state.update_data(query_message_id_add_admin=msg.message_id)
-    cancel_messages.append(msg.message_id)
+    if msg.message_id not in cancel_messages:
+        cancel_messages.append(msg.message_id)
     await state.update_data(cancel_messages=cancel_messages)
 
 
@@ -53,7 +54,8 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
 
         await message.delete()
         msg = await message.answer(text="⚠️ Текст не обнаружен!")
-        cancel_messages.append(msg.message_id)
+        if msg.message_id not in cancel_messages:
+            cancel_messages.append(msg.message_id)
         await state.update_data(cancel_messages=cancel_messages)
         return None
     try:
@@ -63,7 +65,8 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
 
         await message.delete()
         msg = await message.answer(text="⚠️ Нужно числовое значение!")
-        cancel_messages.append(msg.message_id)
+        if msg.message_id not in cancel_messages:
+            cancel_messages.append(msg.message_id)
         await state.update_data(cancel_messages=cancel_messages)
         return None
     try:
@@ -87,12 +90,12 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
                 await bot.delete_message(chat_id=message.chat.id, message_id=cancel_message)
 
         if flag1:
-            text = (f"🕵🏻‍♂️ Имя админа: <b>Не опознано</b>\n"
+            text = (f"🕵🏻‍♂️ Имя админа: <code>Не опознано</code>\n"
                     f"🆔 TG Идентификатор: <code>{message.text}</code>\n\n"
                     f"Действие: ❌ <b>Добавление отменено</b>\n"
                     f"Причина: <b>Пользователь ранее не взаимодействовал с ботом</b>")
         else:
-            text = (f"🕵🏻‍♂️ Имя админа: <b>{admin.first_name}</b>\n"
+            text = (f"🕵🏻‍♂️ Имя админа: {admin.first_name}\n"
                     f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
                     f"Действие: ❌ <b>Добавление отменено</b>\n"
                     f"Причина: <b>Данный пользователь уже является админом бота</b>")
@@ -105,21 +108,24 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
 
     await message.delete()
     text = (f"🕵🏻‍♂️ Имя админа: {admin.first_name}\n"
-            f"🆔 TG Идентификатор: {admin.id}\n\n"
+            f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
             "Действие: 🪑 <b>Ожидание добавления...</b>")
     markup = await IKB.admin_add_wait_menu(admin.id)
 
     msg = await message.answer(text=text, reply_markup=markup)
-    cancel_messages.append(msg.message_id)
-    await state.update_data(cancel_messages=cancel_messages)
-    await state.update_data(new_admin_first_name=admin.first_name)
+    if msg.message_id not in cancel_messages:
+        cancel_messages.append(msg.message_id)
     await state.set_state(AdminAdd.confirm)
 
-    text = (f"🕵🏻‍♂️ Имя админа: <b>{admin.first_name}</b>\n"
+    text = (f"🕵🏻‍♂️ Имя админа: {admin.first_name}\n"
             f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
-            f"Действие: <b>Добавление отменено</b>\n"
+            f"Действие: ❌ <b>Добавление отменено</b>\n"
             f"Причина: <b>По инициативе владельца</b>")
-    await state.update_data(cancel_text=text)
+    await state.update_data(
+        cancel_text=text,
+        cancel_messages=cancel_messages,
+        new_admin_first_name=admin.first_name
+    )
     return None
 
 
@@ -139,9 +145,9 @@ async def msg_new_admin_confirm(query: CallbackQuery, state: FSMContext) -> None
     await add_admin_to_db(admin_id)
     log.info(f"AdminAdd | admin added to DB | admin_id={admin_id}")
 
-    text = (f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+    text = (f"🕵🏻‍♂️ Имя админа: {admin_first_name}\n"
             f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
-            "Действие: <b>Добавлен новый админ</b>")
+            "Действие: ✅ <b>Добавлен новый админ</b>")
     await query.message.answer(text=text)
 
     config.ADMINS.append(admin_id)

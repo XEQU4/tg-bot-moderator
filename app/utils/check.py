@@ -11,17 +11,17 @@ def check_message_type(message: Message) -> tuple[str, str, str | None]:
     :return: (type, description, file_unique_id)
     """
     if message.photo:
-        return "photo", "Фото материал", message.photo[-1].file_unique_id
+        return "photo", "Фото материал", message.photo[-1].file_id
     elif message.video:
-        return "video", "Видео материал", message.video.file_unique_id
+        return "video", "Видео материал", message.video.file_id
     elif message.sticker:
-        return "sticker", "Стикер", message.sticker.file_unique_id
+        return "sticker", "Стикер", message.sticker.file_id
     elif message.animation:
-        return "gif", "Гифка", message.animation.file_unique_id
+        return "gif", "Гифка", message.animation.file_id
     elif message.voice:
-        return "voice", "Голосовое сообщение", message.voice.file_unique_id
+        return "voice", "Голосовое сообщение", message.voice.file_id
     elif message.document:
-        return "document", "Документ", message.document.file_unique_id
+        return "document", "Документ", message.document.file_id
     elif message.text:
         return "text", "Текст", None
     return None, None, None
@@ -55,22 +55,22 @@ def parse_message(message: Message):
 
     # Media
     if message.photo:
-        items.append({"type": "photo", "match_type": "file_id", "pattern": message.photo[-1].file_unique_id})
+        items.append({"type": "photo", "match_type": "file_id", "pattern": message.photo[-1].file_id})
 
     if message.video:
-        items.append({"type": "video", "match_type": "file_id", "pattern": message.video.file_unique_id})
+        items.append({"type": "video", "match_type": "file_id", "pattern": message.video.file_id})
 
     if message.document:
-        items.append({"type": "document", "match_type": "file_id", "pattern": message.document.file_unique_id})
+        items.append({"type": "document", "match_type": "file_id", "pattern": message.document.file_id})
 
     if message.animation:
-        items.append({"type": "gif", "match_type": "file_id", "pattern": message.animation.file_unique_id})
+        items.append({"type": "gif", "match_type": "file_id", "pattern": message.animation.file_id})
 
     if message.voice:
-        items.append({"type": "voice", "match_type": "file_id", "pattern": message.voice.file_unique_id})
+        items.append({"type": "voice", "match_type": "file_id", "pattern": message.voice.file_id})
 
     if message.sticker:
-        items.append({"type": "sticker", "match_type": "file_id", "pattern": message.sticker.file_unique_id})
+        items.append({"type": "sticker", "match_type": "file_id", "pattern": message.sticker.file_id})
 
     # Text
     text_links = []

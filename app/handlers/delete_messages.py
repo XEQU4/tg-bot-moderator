@@ -28,7 +28,6 @@ async def group_message_handler(message: Message):
         await check_message_and_doit(user_id, bot, message)
 
     except (TelegramForbiddenError, TelegramBadRequest):
-        # Могут быть ошибки, если у бота нет прав удалить или ограничивать
         pass
 
     except Exception as e:

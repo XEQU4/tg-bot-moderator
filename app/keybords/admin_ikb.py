@@ -133,7 +133,7 @@ class IKB:
         keyboard = [
             [
                 InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_admins_menu'),
-                InlineKeyboardButton(text='✅ Подтвердить', callback_data=f'admin_add-{admin_id}'),
+                InlineKeyboardButton(text='✅ Добавить', callback_data=f'admin_add-{admin_id}'),
             ]
         ]
 
@@ -152,7 +152,7 @@ class IKB:
         keyboard = [
             [
                 InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_admins_menu'),
-                InlineKeyboardButton(text='🗑 Уволить', callback_data=f'admin_del-{admin_id}'),
+                InlineKeyboardButton(text='✅ Уволить', callback_data=f'admin_del-{admin_id}'),
             ]
         ]
 
@@ -359,6 +359,63 @@ class IKB:
                 InlineKeyboardButton(text='🏠 В меню', callback_data='back_to_main_menu'),
             ]
         )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def group_add_menu() -> InlineKeyboardMarkup:
+        """
+        Build menu for adding a new group.
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🔗 Получить ID группы', url='https://t.me/username_to_id_bot'),
+            ],
+            [
+                InlineKeyboardButton(text='◀️', callback_data='back_to_groups_menu'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def group_add_wait_menu(group_id: int | str) -> InlineKeyboardMarkup:
+        """
+        Confirmation keyboard before adding a new group.
+
+        :param group_id: ID of the future group
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_groups_menu'),
+                InlineKeyboardButton(text='✅ Подключить', callback_data=f'group_add-{group_id}'),
+            ]
+        ]
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=keyboard,
+        )
+
+    @staticmethod
+    async def group_del_wait_menu(group_id: int | str) -> InlineKeyboardMarkup:
+        """
+        Confirmation keyboard before removing a group.
+
+        :param group_id: group ID to remove
+        """
+
+        keyboard = [
+            [
+                InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_groups_menu'),
+                InlineKeyboardButton(text='✅ Отключить', callback_data=f'group_del-{group_id}'),
+            ]
+        ]
 
         return InlineKeyboardMarkup(
             inline_keyboard=keyboard,

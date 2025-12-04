@@ -8,3 +8,12 @@ class AdminAdd(StatesGroup):
 
 class AdminDel(StatesGroup):
     confirm = State()
+
+
+class GroupAdd(StatesGroup):
+    wait_group_id = State()
+    confirm = State()
+
+
+class GroupDel(StatesGroup):
+    confirm = State()

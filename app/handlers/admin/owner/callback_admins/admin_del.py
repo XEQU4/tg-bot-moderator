@@ -36,9 +36,9 @@ async def clb_admin_del(query: CallbackQuery, state: FSMContext) -> None:
     log.debug(f"AdminDel | parsed admin candidate | id={admin_id} | name={admin_first_name}")
 
     text = (
-        f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+        f"🕵🏻‍♂️ Имя админа: {admin_first_name}\n"
         f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
-        "Действие: <b>Ожидание увольнения...</b>"
+        "Действие: 🪑 <b>Ожидание увольнения...</b>"
     )
     markup = await IKB.admin_del_wait_menu(admin_id=int(admin_id))
 
@@ -48,7 +48,8 @@ async def clb_admin_del(query: CallbackQuery, state: FSMContext) -> None:
 
     await state.set_state(AdminDel.confirm)
     await state.update_data(query_message_id_del_admin=msg.message_id)
-    cancel_messages.append(msg.message_id)
+    if msg.message_id not in cancel_messages:
+        cancel_messages.append(msg.message_id)
     await state.update_data(cancel_messages=cancel_messages)
 
     await state.update_data(admin_first_name=admin_first_name)
@@ -59,15 +60,14 @@ async def clb_admin_del_confirm(query: CallbackQuery, state: FSMContext) -> None
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
 
-    query_data = query.data.split('-', 1)[1]
-    admin_id = int(query_data)
-    admin_first_name = data['admin_first_name']
+    admin_id = int(query.data.split('-', 1)[1])
+    admin_first_name = data.get("admin_first_name", "—")
 
     log.info(f"AdminDel | confirm delete | admin_id={admin_id} | owner={query.from_user.id}")
 
-    for cancel_message in cancel_messages:
+    for m_id in cancel_messages:
         with contextlib.suppress(Exception):
-            await bot.delete_message(chat_id=query.message.chat.id, message_id=cancel_message)
+            await bot.delete_message(query.message.chat.id, m_id)
 
     log.debug(f"AdminDel | cleanup UI messages | count={len(cancel_messages)} | admin_id={admin_id}")
 
@@ -75,15 +75,16 @@ async def clb_admin_del_confirm(query: CallbackQuery, state: FSMContext) -> None
     log.info(f"AdminDel | admin removed from DB | admin_id={admin_id}")
 
     text = (
-        f"🕵🏻‍♂️ Имя админа: <b>{admin_first_name}</b>\n"
+        f"🕵🏻‍♂️ Имя админа: {admin_first_name}\n"
         f"🆔 TG Идентификатор: <code>{admin_id}</code>\n\n"
-        "Действие: <b>Уволен</b>"
+        "Действие: ✅ <b>Уволен</b>"
     )
 
     await query.message.answer(text=text)
 
-    config.ADMINS.remove(admin_id)
-    log.debug(f"AdminDel | removed from config.ADMINS | admin_id={admin_id}")
+    with contextlib.suppress(ValueError):
+        config.ADMINS.remove(admin_id)
+        log.debug(f"AdminDel | removed from config.ADMINS | admin_id={admin_id}")
 
     await state.clear()
     log.info(f"AdminDel | returning to admins list | removed_admin={admin_id} | owner={query.from_user.id}")

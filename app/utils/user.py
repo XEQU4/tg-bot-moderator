@@ -65,33 +65,33 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
             log.warning(
                 f"[restrict_user_in_groups] Insufficient rights to restrict user {user_id} in group {group_id}: {e}"
             )
-            failed.append((group_id, "Нет прав / бот не админ / бот кикнут"))
+            failed.append((group_id, "<i>Нет прав / бот не админ / бот кикнут</i>"))
             continue
 
         except TelegramBadRequest as e:
             log.warning(
                 f"[restrict_user_in_groups] BadRequest while restricting user {user_id} in group {group_id}: {e}"
             )
-            failed.append((group_id, "Некорректный чат / пользователь не найден / админ"))
+            failed.append((group_id, "<i>Некорректный чат / пользователь не найден / админ</i>"))
             continue
 
         except TelegramAPIError as e:
             log.error(
                 f"[restrict_user_in_groups] Telegram API error while restricting user {user_id} in group {group_id}: {e}"
             )
-            failed.append((group_id, f"Ошибка API: {e}"))
+            failed.append((group_id, f"<i>Ошибка API: {e}</i>"))
             continue
 
         except Exception as e:
             log.exception(
                 f"[restrict_user_in_groups] Unexpected error while restricting user {user_id} in group {group_id}: {e}"
             )
-            failed.append((group_id, f"Неожиданная ошибка: {e}"))
+            failed.append((group_id, f"<i>Неожиданная ошибка: {e}</i>"))
             continue
 
     return_text = (
-        f"Отчет об ограничений пользователя {user_id}:\n"
-        f"🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}\n\n"
+        f"Отчет об ограничений пользователя <code>{user_id}</code>:\n"
+        f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n\n"
     )
 
     log.info(
@@ -100,7 +100,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
     )
 
     if succeeded:
-        return_text += f"Группы, где ограничение выполнено:\n"
+        return_text += f"ID групп, где ограничение выполнено:\n"
         count = 1
         for i in succeeded:
             return_text += f"{count}. <code>{i}</code>\n"
@@ -112,7 +112,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
         )
 
     if failed:
-        return_text += f"Группы, где ограничение не удалось:\n"
+        return_text += f"ID групп, где ограничение не удалось:\n"
         count = 1
         for i in failed:
             return_text += f"{count}. <code>{i[0]}</code>: {i[1]}\n"
@@ -205,8 +205,8 @@ async def unrestrict_user_in_groups(user_id: int, bot: Bot) -> str:
             continue
 
     return_text = (
-        f"Отчет о снятии ограничений с пользователя {user_id}:\n"
-        f"🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}\n\n"
+        f"Отчет о снятии ограничений с пользователя <code>{user_id}</code>:\n"
+        f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n\n"
     )
 
     log.info(
@@ -297,11 +297,11 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                 log.info(f"[check_message_and_doit] User {user_id} added to ban database")
 
                 text += (
-                    f"☑️ Проверка прошла через: Сообщения бана: {message_data['description']}\n"
-                    f"🆔 ID сообщения бана в базе данных: {message_data['id']}\n"
-                    f"🆔 Телеграмм ID пользователя: {user_id}\n\n"
-                    f"📝 Действия бота после обнаружения: Ограничение пользователя в отправке сообщений в группах\n"
-                    f"{result_text}"
+                    f"☑️ Проверка прошла через: <b>Сообщения бана: {message_data['description']}</b>\n"
+                    f"🆔 ID сообщения бана в базе данных: <code>{message_data['id']}</code>\n"
+                    f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
+                    f"📝 Действия бота после обнаружения: <b>Ограничение пользователя в отправке сообщений в "
+                    f"группах.</b>\n{result_text}"
                     f"<i>💡 Для просмотра сообщения бана воспользуйтесь командой – "
                     f"<code>/get_msg {message_data['id']}</code></i>\n"
                     f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
@@ -312,12 +312,12 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
 
             else:
                 if message_data['restrict']:
-                    result_text = "Ограничение пользователя в отправке сообщений в группах\n"
+                    result_text = "<b>Ограничение пользователя в отправке сообщений в группах.</b>\n"
                     result_text += await restrict_user_in_groups(user_id, bot)
                     log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
                     result_text += (
                         f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
-                        f"<code>/unban_user {user_id}</code></i>\n"
+                        f"<code>/unban {user_id}</code></i>\n"
                     )
                     await ban_user_in_db(user_id)
                     log.info(f"[check_message_and_doit] User {user_id} added to ban database")
@@ -327,9 +327,9 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                     log.info(f"[check_message_and_doit] Message {message.message_id} from {user_id} deleted in chat {message.chat.id}")
 
                 text += (
-                    f"☑️ Проверка прошла через: Регулярные выражения: {message_data['description']}\n"
-                    f"🆔 Телеграмм ID пользователя: {user_id}\n\n"
-                    f"📝 Действия бота после обнаружения: {result_text}"
+                    f"☑️ Проверка прошла через: <b>Регулярные выражения: {message_data['description']}</b>\n"
+                    f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
+                    f"📝 Действия бота после обнаружения: <b>{result_text}</b>"
                 )
 
                 await send_to_all_bigusers(bot, text)

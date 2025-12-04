@@ -2,7 +2,7 @@ from aiogram import Dispatcher
 
 from app.handlers import delete_messages
 from app.handlers.admin import admin_basics_handling, common, add_ban_message
-from app.handlers.admin.callback_groups import clb_groups
+from app.handlers.admin.callback_groups import clb_groups, group_add, group_del
 from app.handlers.admin.callback_messages import clb_messages
 from app.handlers.admin.callback_regexes import clb_regexes
 from app.handlers.admin.callback_users import clb_users
@@ -18,12 +18,8 @@ async def connect_routers(dp: Dispatcher) -> None:
     :param dp: The Dispatcher instance to register handlers to.
     """
 
-    # Group routers
-    dp.include_router(delete_messages.router)
-
     # Common routers
     dp.include_router(common.router)
-    dp.include_router(add_ban_message.router)
 
     dp.include_router(clb_users.router)
 
@@ -32,6 +28,8 @@ async def connect_routers(dp: Dispatcher) -> None:
     dp.include_router(clb_regexes.router)
 
     dp.include_router(clb_groups.router)
+    dp.include_router(group_add.router)
+    dp.include_router(group_del.router)
 
     dp.include_router(cmd_messages.router)
     dp.include_router(cmd_users.router)
@@ -45,3 +43,9 @@ async def connect_routers(dp: Dispatcher) -> None:
 
     # Admin routers
     dp.include_router(admin_basics_handling.router)
+
+    # Group routers
+    dp.include_router(delete_messages.router)
+
+    # Ban Messages
+    dp.include_router(add_ban_message.router)
