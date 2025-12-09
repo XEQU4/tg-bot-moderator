@@ -33,7 +33,14 @@ def serialize_regexes(rows: list[dict]) -> list[dict]:
 @router.callback_query(F.data.in_({'regexes'}) | F.data.startswith('regex_turn-') | F.data.startswith('regex_restrict-'))
 async def clb_regexes(query_message: CallbackQuery | Message, state: FSMContext) -> None:
     user_id = query_message.from_user.id
-    log.info(f"[HANDLER:regexes] user={user_id} action={query_message.data}")
+
+    is_callback = isinstance(query_message, CallbackQuery)
+    action = query_message.data if is_callback else None
+
+    if is_callback:
+        log.info(f"[HANDLER:regexes] user={user_id} action={action}")
+    else:
+        log.info(f"[HANDLER:regexes] user={user_id} text={query_message.text}")
 
     regexes = serialize_regexes(await get_all_regex_rules())
     data_val = query_message.data

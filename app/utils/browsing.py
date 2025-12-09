@@ -1,11 +1,25 @@
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
 
-async def get_browsing_list(query: CallbackQuery, state: FSMContext, browsing_list: list, which_list: str) -> list:
+async def get_browsing_list(query_message: CallbackQuery | Message, state: FSMContext, browsing_list: list, which_list: str) -> list:
+    if isinstance(query_message, Message):
+        now_name = f"now_{which_list}"
+        next_name = f"next_{which_list}"
+
+        now_index = 0
+        next_index = 5
+
+        await state.update_data({
+            now_name: now_index,
+            next_name: next_index,
+        })
+
+        return browsing_list[:5]
+
     btype = (
-        'now' if query.data.startswith('now')
-        else 'next' if query.data.startswith('next')
+        'now' if query_message.data.startswith('now')
+        else 'next' if query_message.data.startswith('next')
         else 'not'
     )
 

@@ -42,7 +42,7 @@ async def handle(message: Message, state: FSMContext):
         )
 
     # Text content
-    text_items = [i for i in elements if i["type"] == "text_full"]
+    text_items = [i for i in elements if i["type"] in ("text_full", "text_caption")]
     if text_items:
         log.info("[BAN_HANDLER] Text element detected")
 
@@ -116,9 +116,9 @@ async def cb_media(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup()
 
     text = (
-        f"🆔 ID сообщения бана: <b>{ban_id}</b>\n"
-        f"🆔 TG ID автора: <b>{callback.from_user.id}</b>\n\n"
-        f"Действие: <b>Добавлен</b>"
+        f"🆔 ID сообщения бана: <code>{ban_id}</code>\n"
+        f"🆔 TG ID автора: <code>{callback.from_user.id}</code>\n\n"
+        f"Действие: ✅ <b>Добавлен</b>"
     )
 
     await callback.message.answer(
@@ -151,9 +151,9 @@ async def cb_text_exact(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup()
 
     text = (
-        f"🆔 ID сообщения бана: <b>{ban_id}</b>\n"
-        f"🆔 TG ID автора: <b>{callback.from_user.id}</b>\n\n"
-        f"Действие: <b>Добавлен</b>"
+        f"🆔 ID сообщения бана: <code>{ban_id}</code>\n"
+        f"🆔 TG ID автора: <code>{callback.from_user.id}</code>\n\n"
+        f"Действие: ✅ <b>Добавлен</b>"
     )
 
     await callback.message.answer(
@@ -186,9 +186,9 @@ async def cb_text_sub(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup()
 
     text = (
-        f"🆔 ID сообщения бана: <b>{ban_id}</b>\n"
-        f"🆔 TG ID автора: <b>{callback.from_user.id}</b>\n\n"
-        f"Действие: <b>Добавлен</b>"
+        f"🆔 ID сообщения бана: <code>{ban_id}</code>\n"
+        f"🆔 TG ID автора: <code>{callback.from_user.id}</code>\n\n"
+        f"Действие: ✅ <b>Добавлен</b>"
     )
 
     await callback.message.answer(
@@ -222,7 +222,7 @@ async def cb_links(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup()
 
     await callback.message.answer(
-        f"🆔 TG ID автора: <b>{callback.from_user.id}</b>\n\n"
-        f"Действие: <b>Добавлен</b>"
+        f"🆔 TG ID автора: <code>{callback.from_user.id}</code>\n\n"
+        f"Действие: ✅ <b>Добавлен</b>"
     )
     return None

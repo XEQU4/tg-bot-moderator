@@ -22,7 +22,14 @@ log = logging.getLogger(__name__)
 @router.callback_query(F.data.in_({'admins', 'now_admins', 'next_admins'}))
 async def clb_admins(query_message: CallbackQuery | Message, state: FSMContext) -> None:
     user_id = query_message.from_user.id
-    log.info(f"[HANDLER:admins] user={user_id} action={query_message.data}")
+
+    is_callback = isinstance(query_message, CallbackQuery)
+    action = query_message.data if is_callback else None
+
+    if is_callback:
+        log.info(f"[HANDLER:admins] user={user_id} action={action}")
+    else:
+        log.info(f"[HANDLER:admins] user={user_id} text={query_message.text}")
 
     data = await state.get_data()
     admins = []

@@ -19,8 +19,9 @@ async def get_all_regex_rules() -> list[dict]:
                 "SELECT * FROM banned_regex ORDER BY id;"
             )
         rules = [dict(r) for r in rows]
+        rules_names = [dict(r)['name'] for r in rules]
 
-        log.debug(f"[DB] Loaded {len(rules)} regex rules")
+        log.debug(f"[DB] Loaded {len(rules)} regex rules | rules_names={rules_names}")
         return rules
     except Exception as e:
         log.exception(f"[DB] Failed to load regex rules: {e}")
@@ -41,8 +42,9 @@ async def get_enabled_regex_rules() -> list[dict]:
                 "SELECT * FROM banned_regex WHERE enabled = TRUE ORDER BY id;"
             )
         rules = [dict(r) for r in rows]
+        rules_names = [dict(r)['name'] for r in rules]
 
-        log.debug(f"[DB] Loaded {len(rules)} enabled regex rules")
+        log.debug(f"[DB] Loaded {len(rules)} enabled regex rules | rules_names={rules_names}")
         return rules
     except Exception as e:
         log.exception(f"[DB] Failed to load enabled regex rules: {e}")

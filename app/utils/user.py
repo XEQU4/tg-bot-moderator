@@ -321,19 +321,18 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
                     )
                     await ban_user_in_db(user_id)
                     log.info(f"[check_message_and_doit] User {user_id} added to ban database")
+
+                    text += (
+                        f"☑️ Проверка прошла через: <b>Регулярные выражения: {message_data['description']}</b>\n"
+                        f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
+                        f"📝 Действия бота после обнаружения: <b>{result_text}</b>"
+                    )
+
+                    await send_to_all_bigusers(bot, text)
+                    log.info(f"[check_message_and_doit] Notification sent to bigusers about ban of user {user_id}")
                 else:
-                    result_text = "Удаление сообщения"
                     await message.delete()
                     log.info(f"[check_message_and_doit] Message {message.message_id} from {user_id} deleted in chat {message.chat.id}")
-
-                text += (
-                    f"☑️ Проверка прошла через: <b>Регулярные выражения: {message_data['description']}</b>\n"
-                    f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
-                    f"📝 Действия бота после обнаружения: <b>{result_text}</b>"
-                )
-
-                await send_to_all_bigusers(bot, text)
-                log.info(f"[check_message_and_doit] Notification sent to bigusers about ban of user {user_id}")
 
     except Exception as e:
         log.exception(f"[check_message_and_doit] Error in check_message_and_doit for user {user_id}: {e}")

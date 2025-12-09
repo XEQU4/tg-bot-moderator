@@ -11,6 +11,7 @@ from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_users.clb_users import clb_users
 from app.keybords.admin_ikb import IKB
 from app.utils.fsm import UserDel
+from app.utils.user import unrestrict_user_in_groups
 
 router = Router()
 router.message.filter(IsOwnerOrAdmin())
@@ -31,15 +32,15 @@ async def clb_user_del(query: CallbackQuery, state: FSMContext) -> None:
     user_id = int(query.data.split(":")[1])
 
     try:
-        user_first_name = (await bot.get_chat(chat_id=user_id)).title
+        user_first_name = (await bot.get_chat(chat_id=user_id)).first_name
     except Exception:
         user_first_name = "—"
 
     log.debug("UserDel | user candidate | id=%s | name=%s", user_id, user_first_name)
 
     text = (
-        f"📔👤 Имя пользователя: {user_first_name}\n"
-        f"🆔 TG Идентификатор: {user_id}\n\n"
+        f"👤 Имя пользователя: {user_first_name}\n"
+        f"🆔 TG Идентификатор: <code>{user_id}</code>\n\n"
         f"Действие: 🪑 <b>Ожидание разбана...</b>"
     )
     markup = await IKB.user_del_wait_menu(user_id)
@@ -88,14 +89,20 @@ async def clb_user_del_confirm(query: CallbackQuery, state: FSMContext) -> None:
     await unban_user_from_db(user_id)
     log.info("UserDel | banned user removed from DB | user_id=%s", user_id)
 
+    log.info("UserDel | starting unrestrict in groups | user_id=%s", user_id)
+    report = await unrestrict_user_in_groups(user_id, bot)
+    log.info("UserDel | unrestrict in groups completed | user_id=%s", user_id)
+
+    await query.message.answer(report)
+
     text = (
-        f"📔👤 Имя пользователя: {user_first_name}\n"
-        f"🆔 TG Идентификатор: {user_id}\n\n"
+        f"👤 Имя пользователя: {user_first_name}\n"
+        f"🆔 TG Идентификатор: <code>{user_id}</code>\n\n"
         "Действие: ✅ <b>Разбанен</b>"
     )
-
     await query.message.answer(text=text)
 
     await state.clear()
     log.info(f"UserDel | returning to users list | removed_user={user_id} | owner/admin={query.from_user.id}")
+
     return await clb_users(query, state)

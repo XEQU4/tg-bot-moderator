@@ -23,6 +23,11 @@ class IsOwnerOrAdmin(Filter):
         pass
 
     async def __call__(self, query_or_message: Union[Message, CallbackQuery]) -> bool:
+        m = query_or_message if isinstance(query_or_message, Message) else query_or_message.message
+
+        if m.chat.type != 'private':
+            return False
+
         return query_or_message.from_user.id in config.ADMINS or query_or_message.from_user.id == config.OWNER
 
 
@@ -33,6 +38,11 @@ class IsAdmin(Filter):
         pass
 
     async def __call__(self, query_or_message: Union[Message, CallbackQuery]) -> bool:
+        m = query_or_message if isinstance(query_or_message, Message) else query_or_message.message
+
+        if m.chat.type != 'private':
+            return False
+
         return query_or_message.from_user.id in config.ADMINS
 
 
@@ -46,6 +56,9 @@ class IsGroup(Filter):
         m = query_or_message if isinstance(query_or_message, Message) else query_or_message.message
 
         if m.chat.type not in ("group", "supergroup"):
+            return False
+
+        if m.chat.id not in config.GROUPS:
             return False
 
         me = await bot.get_me()

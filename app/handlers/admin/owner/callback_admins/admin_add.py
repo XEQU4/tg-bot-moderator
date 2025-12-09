@@ -78,8 +78,8 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
         admin = None
 
     admin_ids = await get_all_admin_ids_from_db()
-    if flag1 or admin.id in admin_ids:
-        if admin.id in admin_ids:
+    if flag1 or int(message.text) in admin_ids:
+        if not flag1 and int(message.text) in admin_ids:
             log.info(f"AdminAdd | user already admin | admin_id={admin.id}")
 
         await message.delete()
