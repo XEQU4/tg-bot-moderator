@@ -9,11 +9,12 @@ from app.utils.user import check_message_and_doit
 
 router = Router()
 router.message.filter(IsGroup())
-router.callback_query.filter(IsGroup())
+router.edited_message.filter(IsGroup())
 log = logging.getLogger(__name__)
 
 
 @router.message()
+@router.edited_message()
 async def group_message_handler(message: Message):
     bot = message.bot
     user_id = message.from_user.id if message.from_user else None
@@ -21,7 +22,8 @@ async def group_message_handler(message: Message):
     if not user_id:
         return
 
-    if message.from_user.is_bot:
+    # Bots, anonymous admins and channel posts are not moderated
+    if message.from_user.is_bot or message.sender_chat:
         return
 
     try:

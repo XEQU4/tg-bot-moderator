@@ -3,14 +3,15 @@ import contextlib
 
 from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import BotCommandScopeChat, CallbackQuery
 
 from app.config import config
 from app.db.methods.admins import del_admin_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
 from app.handlers.admin.owner.callback_admins.clb_admins import clb_admins
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import AdminDel
 
 router = Router()
@@ -85,6 +86,9 @@ async def clb_admin_del_confirm(query: CallbackQuery, state: FSMContext) -> None
     with contextlib.suppress(ValueError):
         config.ADMINS.remove(admin_id)
         log.debug(f"AdminDel | removed from config.ADMINS | admin_id={admin_id}")
+
+    with contextlib.suppress(TelegramBadRequest):
+        await bot.delete_my_commands(scope=BotCommandScopeChat(chat_id=admin_id))
 
     await state.clear()
     log.info(f"AdminDel | returning to admins list | removed_admin={admin_id} | owner={query.from_user.id}")

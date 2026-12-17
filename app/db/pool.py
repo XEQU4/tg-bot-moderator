@@ -1,5 +1,3 @@
-import contextlib
-
 import asyncpg
 from asyncpg import Pool
 
@@ -19,6 +17,8 @@ class CreatePool:
         """
         :return: Pool object
         """
+        if self._pool is None:
+            raise RuntimeError("Database pool is not created: call create_pool() first")
         return self._pool
 
     async def create_pool(self) -> None:
@@ -31,8 +31,9 @@ class CreatePool:
         """
         Closes the Pool object.
         """
-        with contextlib.suppress(RuntimeWarning):
-            self._pool.close()
+        if self._pool is not None:
+            await self._pool.close()
+            self._pool = None
 
 
 db = CreatePool(config.POSTGRES_URL)  # DataBase Object

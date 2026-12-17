@@ -9,7 +9,7 @@ from app.db.methods.users import unban_user_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_users.clb_users import clb_users
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import UserDel
 from app.utils.user import unrestrict_user_in_groups
 

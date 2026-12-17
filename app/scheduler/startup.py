@@ -20,10 +20,10 @@ redis_url = urlparse(config.REDIS_URL_SCHEDULER)
 
 jobstores = {
     "default": RedisJobStore(
-        host=redis_url.hostname,
-        port=redis_url.port,
+        host=redis_url.hostname or "localhost",
+        port=redis_url.port or 6379,
         password=redis_url.password,
-        db=int(redis_url.path.strip("/"))
+        db=int(redis_url.path.strip("/") or 0)
     )
 }
 
@@ -61,7 +61,7 @@ async def add_admins_to_config_from_database() -> None:
 
 async def start_scheduler() -> None:
     """
-    Start APScheduler and add a test task.
+    Start APScheduler and schedule the startup job that syncs admins and sets the command menu.
     """
     try:
         scheduler.start()

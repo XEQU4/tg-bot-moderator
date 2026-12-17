@@ -11,7 +11,7 @@ from app.db.methods.groups import add_group_to_db, get_all_group_ids_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_groups.clb_groups import clb_groups
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import GroupAdd
 from app.utils.sticker import del_sticker
 
@@ -30,7 +30,7 @@ async def clb_group_add(query: CallbackQuery, state: FSMContext) -> None:
     cancel_messages = data.get('cancel_messages', [])
 
     text = (
-        "📔 Отправьте телеграм ID новой группы бота. Например:\n\n"
+        "📔 Отправьте Telegram ID новой группы бота. Например:\n\n"
         "-100845674856"
     )
     markup = await IKB.group_add_menu()
@@ -66,14 +66,16 @@ async def msg_new_group_id(message: Message, state: FSMContext) -> None:
         log.warning(f"GroupAdd | empty input | from={message.from_user.id}")
         return await handle_fail("⚠️ Текст не обнаружен!")
 
+    raw_id = message.text.strip()
     try:
-        int(message.text)
-    except Exception:
+        group_id = int(raw_id)
+    except ValueError:
         log.warning(f"GroupAdd | non-numeric input | from={message.from_user.id} | value={message.text!r}")
         return await handle_fail("⚠️ Нужно числовое значение!")
 
-    # Format group_id
-    group_id = int(message.text.strip()) if message.text.strip().startswith("-100") else int(f"-100{message.text.strip()}")
+    # A positive number is a supergroup ID without the "-100" prefix
+    if group_id > 0:
+        group_id = int(f"-100{group_id}")
 
     # Attempt fetch group
     try:
@@ -115,7 +117,8 @@ async def msg_new_group_id(message: Message, state: FSMContext) -> None:
         log.info(f"GroupAdd | group already exists | group_id={group.id}")
 
         await message.delete()
-        await bot.delete_message(message.chat.id, query_msg_id)
+        with contextlib.suppress(Exception):
+            await bot.delete_message(message.chat.id, query_msg_id)
 
         for m_id in cancel_messages:
             with contextlib.suppress(Exception):
@@ -174,7 +177,8 @@ async def msg_new_group_confirm(query: CallbackQuery, state: FSMContext) -> None
         with contextlib.suppress(Exception):
             await bot.delete_message(chat_id=query.message.chat.id, message_id=cancel_message)
 
-    await add_group_to_db(group_id)
+    if group_id not in await get_all_group_ids_from_db():
+        await add_group_to_db(group_id)
     log.info(f"GroupAdd | group added to DB | group_id={group_id}")
 
     text = (
@@ -184,7 +188,8 @@ async def msg_new_group_confirm(query: CallbackQuery, state: FSMContext) -> None
     )
     await query.message.answer(text=text)
 
-    config.GROUPS.append(group_id)
+    if group_id not in config.GROUPS:
+        config.GROUPS.append(group_id)
     log.debug(f"GroupAdd | added to config.GROUPS | group_id={group_id}")
 
     await state.clear()

@@ -40,11 +40,17 @@ async def create_tables() -> None:
                         id BIGSERIAL PRIMARY KEY,
                         type TEXT NOT NULL,        -- text, photo, video, sticker, gif, voice, document
                         match_type TEXT NOT NULL,  -- exact, substring, link, file_id
-                        pattern TEXT NOT NULL,     -- строка, ссылка или file_unique_id
+                        pattern TEXT NOT NULL,     -- строка, ссылка или file_id (для показа файла)
                         added_by BIGINT,           -- user_id админа или владельца
                         created_at TIMESTAMP DEFAULT now()
                     );
                     """
+                )
+
+                # file_unique_id одинаков для одного файла в любых сообщениях — по нему идёт сравнение.
+                # Колонка добавляется и в уже существующие базы.
+                await conn.execute(
+                    "ALTER TABLE banned_content ADD COLUMN IF NOT EXISTS file_unique_id TEXT;"
                 )
 
                 # Creating table banned_regex

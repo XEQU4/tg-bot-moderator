@@ -9,7 +9,7 @@ from aiogram.types import Message, CallbackQuery
 from app.db.methods.groups import get_all_group_ids_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.browsing import get_browsing_list
 from app.utils.text import edit_text
 from app.utils.sticker import del_sticker
@@ -63,7 +63,7 @@ async def clb_groups(query_message: CallbackQuery | Message, state: FSMContext) 
 
     # пагинация
     groups = await get_browsing_list(query_message, state, groups, 'groups')
-    text = "Список групп где включен бот"
+    text = "Список групп, где включён бот"
     markup = await IKB.groups_menu(groups=groups)
 
     log.debug("[HANDLER:groups] sending group list page")
@@ -102,13 +102,12 @@ async def clb_groups_help(query: CallbackQuery, state: FSMContext) -> None:
     await del_sticker(query, state)
 
     text = (
-        "Здесь у вас есть список всех групп где бот включен. Он будет работать если только у него есть <b>права "
-        "администратора на удаление чужих сообщений и на ограничение пользователей на отправку сообщений</b>.\n\n"
-        "Бот будет проверять <b>каждое</b> сообщение отправляемые в группы. При проверке, сперва проверяется "
-        "пользователь, админ он или нет. Если нет, то проверяется сам пользователь, есть ли он в базе данных или нет. "
-        "Если есть, то сообщение удаляется, и пользователь ограничивается во всех группах на отправку сообщений. "
-        "Если его нет в базе данных, то сообщение проверяется. Если он удовлетворяет сообщения бана или "
-        "регулярным выражениям, то уже применяются действия."
+        "Здесь список групп, к которым подключён бот. Бот работает в группе, только если у него есть "
+        "<b>права администратора на удаление сообщений и на ограничение участников</b>.\n\n"
+        "Бот проверяет <b>каждое</b> сообщение в группах. Сообщения владельца, админов бота и админов группы "
+        "не проверяются. Если отправитель уже в бане, его сообщение удаляется. Иначе сообщение сверяется "
+        "с сообщениями бана и регулярными выражениями, и при совпадении бот удаляет сообщение и, если так "
+        "настроено, запрещает пользователю писать во всех группах."
     )
     markup = await IKB.back_to_clb_menu('groups')
 

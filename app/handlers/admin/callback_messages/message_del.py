@@ -9,7 +9,7 @@ from app.db.methods.messages import delete_banned_content, get_banned_content_by
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_messages.clb_messages import clb_messages
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import MessageDel
 
 router = Router()
@@ -38,7 +38,7 @@ async def clb_message_del(query: CallbackQuery, state: FSMContext) -> None:
             query.from_user.id
         )
         return await query.answer(
-            text="❌ Данное сообщение бана не существует. Наверное недавно он был удален другим"
+            text="❌ Такого сообщения бана уже нет. Возможно, его недавно удалил другой админ."
         )
 
     log.debug("MessageDel | rule candidate | rule_id=%s | rule_autor_id=%s", rule_id, rule_autor_id)

@@ -9,7 +9,7 @@ from aiogram.types import Message, CallbackQuery
 from app.db.methods.users import get_all_banned_users_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.browsing import get_browsing_list
 from app.utils.text import edit_text
 from app.utils.sticker import del_sticker
@@ -102,16 +102,13 @@ async def clb_users_help(query: CallbackQuery, state: FSMContext) -> None:
     await del_sticker(query, state)
 
     text = (
-        "Здесь у вас есть список всех, кто ограничен в отправке сообщений во всех группах.\n\n"
-        "+ Первый параметр – телеграмм ID пользователя;\n"
-        "+ Второй параметр – имя пользователя в телеграмме на момент бана;\n"
-        "+ Третий параметр – убрать пользователя среди забаненных. Нажав на значок корзины вы можете снова "
-        "разрешить пользователю отправлять сообщения.\n\n"
-        "Есть несколько команд для управления без подтверждения, то есть, срабатывают сразу:\n\n"
-        "+ /ban [ID] – для ограничения пользователя в группах. Вместо [ID] пишите телеграмм ID пользователя. "
-        "Например: /ban 784561378\n"
-        "+ /unban [ID] – для удаления ограничения пользователя в группах. Вместо [ID] пишите телеграмм "
-        "ID пользователя. Например: /unban 784561378"
+        "Здесь список всех, кому запрещено писать во всех группах.\n\n"
+        "+ Первый столбец – Telegram ID пользователя;\n"
+        "+ Второй столбец – имя пользователя в Telegram;\n"
+        "+ Третий столбец – разбан. Нажав на корзину, вы снова разрешите пользователю писать.\n\n"
+        "Команды, которые срабатывают сразу, без подтверждения:\n\n"
+        "+ /ban [ID] – запретить пользователю писать в группах. Например: /ban 784561378\n"
+        "+ /unban [ID] – снять запрет. Например: /unban 784561378"
     )
     markup = await IKB.back_to_clb_menu('users')
 

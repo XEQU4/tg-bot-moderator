@@ -9,7 +9,7 @@ from aiogram.types import Message, CallbackQuery
 from app.db.methods.admins import get_all_admin_ids_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.browsing import get_browsing_list
 from app.utils.text import edit_text
 

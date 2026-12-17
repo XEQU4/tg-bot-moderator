@@ -10,7 +10,7 @@ from app.db.methods.groups import del_group_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_groups.clb_groups import clb_groups
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import GroupDel
 
 router = Router()

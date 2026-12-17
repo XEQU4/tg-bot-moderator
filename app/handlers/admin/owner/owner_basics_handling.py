@@ -8,7 +8,7 @@ from aiogram.types import Message, CallbackQuery
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
 from app.filters.command_filter import Command
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.sticker import send_sticker, del_sticker
 
 router = Router()
@@ -35,7 +35,7 @@ async def cmd_start_cmd_menu(message: Message, state: FSMContext) -> None:
     await send_sticker(message, state)
 
     log.debug("[HANDLER:start/menu] sending main menu")
-    text = "Доброго времени суток. Рад вас видеть! Ваша роль — <b>Владелец</b>."
+    text = "Здравствуйте! Ваша роль — <b>Владелец</b>."
     markup = await IKB.start_menu(is_owner=True)
 
     await message.answer(text=text, reply_markup=markup)

@@ -4,9 +4,14 @@ from aiogram.types import BotCommand
 from dotenv import load_dotenv
 
 
+def _parse_ids(raw: str) -> list[int]:
+    return [int(part) for part in raw.replace(",", "/").split("/") if part.strip()]
+
+
 class Config:
     """
     Loads environment variables and stores bot configuration.
+    ADMINS and GROUPS are separated by "/" (or ","), e.g. ADMINS=111/222.
 
     Attributes:
         OWNER (int): Owner user ID
@@ -24,13 +29,13 @@ class Config:
         load_dotenv()
 
         owner_raw = os.getenv("OWNER", "")
-        self.OWNER = int(os.getenv("OWNER")) if owner_raw else None
+        self.OWNER = int(owner_raw) if owner_raw else None
 
         admins_raw = os.getenv("ADMINS", "")
-        self.ADMINS = list(map(int, admins_raw.split("/"))) if admins_raw else []
+        self.ADMINS = _parse_ids(admins_raw)
 
         groups_raw = os.getenv("GROUPS", "")
-        self.GROUPS = list(map(int, groups_raw.split("/"))) if groups_raw else []
+        self.GROUPS = _parse_ids(groups_raw)
 
         self.BOT_TOKEN = os.getenv("BOT_TOKEN")
         self.REDIS_URL = os.getenv("REDIS_URL")
@@ -65,24 +70,24 @@ class Config:
 
         self.DEFAULT_BOT_COMMANDS = [
             BotCommand(
-                command="/menu",
-                description="меню команд, доступные владельцу/админу бота",
+                command="menu",
+                description="меню команд для владельца и админов бота",
             ),
             BotCommand(
-                command="/get_msg",
-                description="посмотреть сообщение бана (исп: /get_msg <db_msg_id>)",
+                command="get_msg",
+                description="посмотреть сообщение бана (/get_msg <id>)",
             ),
             BotCommand(
-                command="/del_msg",
-                description="удалить сообщение бана (исп: /del_msg <db_msg_id>)",
+                command="del_msg",
+                description="удалить сообщение бана (/del_msg <id>)",
             ),
             BotCommand(
-                command="/ban",
-                description="ограничить пользователя в группах (исп: /ban <tg_user_id>)",
+                command="ban",
+                description="запретить пользователю писать в группах (/ban <tg_user_id>)",
             ),
             BotCommand(
-                command="/unban",
-                description="убрать ограничение пользователя в группах (исп: /unban <tg_user_id>)",
+                command="unban",
+                description="снять запрет писать в группах (/unban <tg_user_id>)",
             ),
         ]
 

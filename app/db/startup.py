@@ -15,7 +15,7 @@ async def add_default_variables(config, db) -> list:
         async with conn.transaction():
             records_users = await conn.fetch(
                 """
-                SELECT user_id 
+                SELECT user_id
                 FROM users
                 WHERE status IN ('admin','owner')
                 """

@@ -8,7 +8,7 @@ from app.db.methods.users import ban_user_in_db, unban_user_from_db, is_user_ban
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.filters.command_filter import Command
-from app.utils.user import restrict_user_in_groups, unrestrict_user_in_groups
+from app.utils.user import is_privileged, restrict_user_in_groups, unrestrict_user_in_groups
 
 router = Router()
 router.message.filter(IsOwnerOrAdmin())
@@ -31,10 +31,13 @@ async def cmd_ban(message: Message) -> None:
         target_id = int(parts[1])
     except ValueError:
         return await message.answer(
-            text="⚠️ Телеграмм ID пользователя для бана должно быть числом. Например: /ban 784561378"
+            text="⚠️ Telegram ID пользователя должен быть числом. Например: /ban 784561378"
         )
 
     log.info(f"[HANDLER:ban] Attempt to ban {target_id}")
+
+    if is_privileged(target_id):
+        return await message.answer(text="⚠️ <b>Нельзя забанить владельца или админа бота.</b>")
 
     try:
         _ = await bot.get_chat(target_id)
@@ -80,7 +83,7 @@ async def cmd_unban(message: Message) -> None:
         target_id = int(parts[1])
     except ValueError:
         return await message.answer(
-            text="⚠️ Телеграмм ID пользователя для разбана должно быть числом. Например: /unban 784561378"
+            text="⚠️ Telegram ID пользователя должен быть числом. Например: /unban 784561378"
         )
 
     log.info(f"[HANDLER:unban] Attempt to unban {target_id}")
@@ -94,7 +97,7 @@ async def cmd_unban(message: Message) -> None:
         await unban_user_from_db(target_id)
 
         return await message.answer(
-            text="✅ <b>Пользователь был снят с ограничения на отправку сообщений и удалён из базы.</b>\n\n" + result
+            text="✅ <b>Запрет на сообщения снят, пользователь удалён из базы.</b>\n\n" + result
         )
 
     log.info(f"[HANDLER:unban] User {target_id} NOT in DB, checking Telegram...")

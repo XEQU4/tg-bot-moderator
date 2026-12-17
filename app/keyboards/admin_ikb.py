@@ -324,7 +324,7 @@ class IKB:
         keyboard = [
             [
                 InlineKeyboardButton(text='🚫 Отменить', callback_data='back_to_messages_menu'),
-                InlineKeyboardButton(text='✅ Удалить', callback_data=f'rule_del-{rule_id}'),
+                InlineKeyboardButton(text='✅ Удалить', callback_data=f'message_del-{rule_id}'),
             ]
         ]
 
@@ -342,7 +342,7 @@ class IKB:
     def kb_ban_text(item_id: str) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📝 Полное совпадение", callback_data=f"ban_text_exact:{item_id}")],
-            [InlineKeyboardButton(text="📝 Как подтекст", callback_data=f"ban_text_sub:{item_id}")]
+            [InlineKeyboardButton(text="📝 Как часть сообщения", callback_data=f"ban_text_sub:{item_id}")]
         ])
 
     @staticmethod

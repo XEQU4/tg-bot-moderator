@@ -4,14 +4,14 @@ import contextlib
 from aiogram import Router, F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import BotCommandScopeChat, CallbackQuery, Message
 
 from app.config import config
 from app.db.methods.admins import add_admin_to_db, get_all_admin_ids_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwner
 from app.handlers.admin.owner.callback_admins.clb_admins import clb_admins
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import AdminAdd
 from app.utils.sticker import del_sticker
 
@@ -29,8 +29,8 @@ async def clb_admin_add(query: CallbackQuery, state: FSMContext) -> None:
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
 
-    text = ("🕵🏻‍♂️ Отправьте телеграм ID нового администратора. Например: \n\n"
-            "6861486479")
+    text = ("🕵🏻‍♂️ Отправьте Telegram ID нового администратора. Например: \n\n"
+            "123456789")
     markup = await IKB.admin_add_menu()
 
     msg = await query.message.edit_text(text=text, reply_markup=markup)
@@ -46,7 +46,7 @@ async def clb_admin_add(query: CallbackQuery, state: FSMContext) -> None:
 async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
     data = await state.get_data()
     cancel_messages = data.get('cancel_messages', [])
-    query_message_id_add_admin: CallbackQuery = data.get('query_message_id_add_admin')
+    query_message_id_add_admin: int | None = data.get('query_message_id_add_admin')
     flag1 = False
 
     if message.text is None or not message.text:
@@ -59,8 +59,8 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
         await state.update_data(cancel_messages=cancel_messages)
         return None
     try:
-        assert int(message.text)
-    except:
+        new_admin_id = int(message.text.strip())
+    except ValueError:
         log.warning(f"AdminAdd | non-numeric value | from={message.from_user.id} | value={message.text!r}")
 
         await message.delete()
@@ -69,8 +69,16 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
             cancel_messages.append(msg.message_id)
         await state.update_data(cancel_messages=cancel_messages)
         return None
+    if new_admin_id == config.OWNER:
+        await message.delete()
+        msg = await message.answer(text="⚠️ Это ID владельца бота, у него и так есть все права.")
+        if msg.message_id not in cancel_messages:
+            cancel_messages.append(msg.message_id)
+        await state.update_data(cancel_messages=cancel_messages)
+        return None
+
     try:
-        admin = await bot.get_chat(chat_id=message.text)
+        admin = await bot.get_chat(chat_id=new_admin_id)
     except TelegramBadRequest:
         log.warning(f"AdminAdd | user not found in Telegram | input={message.text}")
 
@@ -78,12 +86,13 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
         admin = None
 
     admin_ids = await get_all_admin_ids_from_db()
-    if flag1 or int(message.text) in admin_ids:
-        if not flag1 and int(message.text) in admin_ids:
+    if flag1 or new_admin_id in admin_ids:
+        if not flag1 and new_admin_id in admin_ids:
             log.info(f"AdminAdd | user already admin | admin_id={admin.id}")
 
         await message.delete()
-        await bot.delete_message(chat_id=message.chat.id, message_id=query_message_id_add_admin)
+        with contextlib.suppress(Exception):
+            await bot.delete_message(chat_id=message.chat.id, message_id=query_message_id_add_admin)
 
         for cancel_message in cancel_messages:
             with contextlib.suppress(Exception):
@@ -91,9 +100,9 @@ async def msg_new_admin_id(message: Message, state: FSMContext) -> None:
 
         if flag1:
             text = (f"🕵🏻‍♂️ Имя админа: <code>Не опознано</code>\n"
-                    f"🆔 TG Идентификатор: <code>{message.text}</code>\n\n"
+                    f"🆔 TG Идентификатор: <code>{new_admin_id}</code>\n\n"
                     f"Действие: ❌ <b>Добавление отменено</b>\n"
-                    f"Причина: <b>Пользователь ранее не взаимодействовал с ботом</b>")
+                    f"Причина: <b>Бот не видит этого пользователя: пусть он сначала напишет боту /start</b>")
         else:
             text = (f"🕵🏻‍♂️ Имя админа: {admin.first_name}\n"
                     f"🆔 TG Идентификатор: <code>{admin.id}</code>\n\n"
@@ -150,8 +159,12 @@ async def msg_new_admin_confirm(query: CallbackQuery, state: FSMContext) -> None
             "Действие: ✅ <b>Добавлен новый админ</b>")
     await query.message.answer(text=text)
 
-    config.ADMINS.append(admin_id)
+    if admin_id not in config.ADMINS:
+        config.ADMINS.append(admin_id)
     log.debug(f"AdminAdd | added to config.ADMINS | admin_id={admin_id}")
+
+    with contextlib.suppress(TelegramBadRequest):
+        await bot.set_my_commands(config.DEFAULT_BOT_COMMANDS, scope=BotCommandScopeChat(chat_id=admin_id))
 
     await state.clear()
     log.debug(f"AdminAdd | returning to admins menu | by_owner={query.from_user.id}")

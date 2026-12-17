@@ -83,7 +83,7 @@ async def set_regex_rule_enabled(rule_id: int, enabled: bool) -> bool:
 
 async def set_regex_rule_restrict(rule_id: int, restrict: bool) -> bool:
     """
-    Updates the "restrict" flag of a regex rule by its ID.  
+    Updates the "restrict" flag of a regex rule by its ID.
     Returns True if the rule was updated successfully, otherwise False.
     """
     log.info(f"[DB] Updating regex rule {rule_id}: restrict={restrict}")

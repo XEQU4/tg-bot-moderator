@@ -11,12 +11,35 @@ from aiogram.exceptions import (
     TelegramRetryAfter
 )
 
+from app.config import config
 from app.db.methods.messages import is_message_banned
 from app.db.methods.users import ban_user_in_db, is_user_banned
 from app.db.methods.groups import get_all_group_ids_from_db
 from app.utils.notify import send_to_all_bigusers
 
 log = logging.getLogger(__name__)
+
+MUTED = ChatPermissions(can_send_messages=False)
+
+
+def is_privileged(user_id: int) -> bool:
+    """Owner and bot admins are never moderated or restricted."""
+    return user_id == config.OWNER or user_id in config.ADMINS
+
+
+async def restrict_in_chat(bot: Bot, chat_id: int, user_id: int) -> None:
+    """Mutes the user in one chat, ignoring chats where the bot can no longer do it."""
+    with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError):
+        await bot.restrict_chat_member(chat_id=chat_id, user_id=user_id, permissions=MUTED)
+
+
+async def _with_retry(method, **kwargs):
+    """Calls a Bot API method, waiting and retrying once if Telegram asks to slow down."""
+    try:
+        return await method(**kwargs)
+    except TelegramRetryAfter as e:
+        await asyncio.sleep(e.retry_after)
+        return await method(**kwargs)
 
 
 async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
@@ -43,11 +66,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     for group_id in group_ids:
         try:
-            await bot.restrict_chat_member(
-                chat_id=group_id,
-                user_id=user_id,
-                permissions=ChatPermissions(can_send_messages=False)
-            )
+            await _with_retry(bot.restrict_chat_member, chat_id=group_id, user_id=user_id, permissions=MUTED)
 
             log.info(f"[restrict_user_in_groups] User {user_id} successfully restricted in group {group_id}")
             succeeded.append(group_id)
@@ -90,7 +109,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
             continue
 
     return_text = (
-        f"Отчет об ограничений пользователя <code>{user_id}</code>:\n"
+        f"Отчёт об ограничении пользователя <code>{user_id}</code>:\n"
         f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n\n"
     )
 
@@ -100,7 +119,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
     )
 
     if succeeded:
-        return_text += f"ID групп, где ограничение выполнено:\n"
+        return_text += "Группы, где ограничение выполнено:\n"
         count = 1
         for i in succeeded:
             return_text += f"{count}. <code>{i}</code>\n"
@@ -112,7 +131,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
         )
 
     if failed:
-        return_text += f"ID групп, где ограничение не удалось:\n"
+        return_text += "Группы, где ограничить не удалось:\n"
         count = 1
         for i in failed:
             return_text += f"{count}. <code>{i[0]}</code>: {i[1]}\n"
@@ -147,7 +166,8 @@ async def unrestrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     for group_id in group_ids:
         try:
-            await bot.restrict_chat_member(
+            await _with_retry(
+                bot.restrict_chat_member,
                 chat_id=group_id,
                 user_id=user_id,
                 permissions=ChatPermissions(
@@ -205,7 +225,7 @@ async def unrestrict_user_in_groups(user_id: int, bot: Bot) -> str:
             continue
 
     return_text = (
-        f"Отчет о снятии ограничений с пользователя <code>{user_id}</code>:\n"
+        f"Отчёт о снятии ограничений с пользователя <code>{user_id}</code>:\n"
         f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n\n"
     )
 
@@ -242,97 +262,62 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
     """
     Checks whether a user's message triggers a ban rule and performs the required actions.
 
-    The function:
-    - Evaluates the message using `is_banned`
-    - Either deletes the message or restricts the user in all groups
-    - Adds the user to the ban database if needed
-    - Notifies all privileged users about the action
-    - Logs all operations and errors
+    - A user already in the ban list: the message is deleted and the user is muted in this chat again.
+    - A ban message (content rule) or a regex with "restrict": the message is deleted, the user is muted
+      in all groups, added to the ban list, and the owner and admins are notified.
+    - A regex without "restrict": only the message is deleted.
 
     Args:
         user_id (int): Telegram user ID of the message sender.
         bot (Bot): Bot instance used for performing moderation actions.
         message (Message): Incoming Telegram message to evaluate.
-
-    Returns:
-        None
     """
+    if is_privileged(user_id):
+        return
+
+    if await is_user_banned(user_id):
+        log.info(f"[check_message_and_doit] User {user_id} is already banned, deleting message")
+        with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError):
+            await message.delete()
+        # Muting here is enough: other groups were handled when the user was banned.
+        await restrict_in_chat(bot, message.chat.id, user_id)
+        return
 
     try:
-        already_banned = await is_user_banned(user_id)
-
-        if already_banned:
-            log.info(f"[check_message_and_doit] User {user_id} is already banned. Reinforcing restrictions.")
-
-            # Удаляем сообщение, если можем
-            with contextlib.suppress(Exception):
-                await message.delete()
-                log.info(
-                    f"[check_message_and_doit] Auto-deleted message {message.message_id} from banned user {user_id}"
-                )
-
-            # Повторное ограничение во всех группах
-            result_text = await restrict_user_in_groups(user_id, bot)
-            log.info(f"[check_message_and_doit] Restrictions re-applied for banned user {user_id}: {result_text}")
-
-            return  # пользователь уже забанен, дальнейшая проверка не нужна
-
-    except Exception as e:
-        log.exception(f"[check_message_and_doit] Failed to process already-banned user {user_id}: {e}")
-
-    try:
-        log.debug(f"[check_message_and_doit] Started message check for user {user_id}")
         message_data = await is_message_banned(message)
-        log.debug(f"[check_message_and_doit] is_banned check result for user {user_id}: {message_data}")
-
-        if message_data['banned']:
-            text = (
-                f"🕵🏻‍♂️ <b>Найдено сообщение для бана пользователя: </b>\n\n"
-            )
-
-            if message_data['type'] != 'regex':
-                result_text = await restrict_user_in_groups(user_id, bot)
-                log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
-                await ban_user_in_db(user_id)
-                log.info(f"[check_message_and_doit] User {user_id} added to ban database")
-
-                text += (
-                    f"☑️ Проверка прошла через: <b>Сообщения бана: {message_data['description']}</b>\n"
-                    f"🆔 ID сообщения бана в базе данных: <code>{message_data['id']}</code>\n"
-                    f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
-                    f"📝 Действия бота после обнаружения: <b>Ограничение пользователя в отправке сообщений в "
-                    f"группах.</b>\n{result_text}"
-                    f"<i>💡 Для просмотра сообщения бана воспользуйтесь командой – "
-                    f"<code>/get_msg {message_data['id']}</code></i>\n"
-                    f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
-                    f"<code>/unban {user_id}</code></i>\n"
-                )
-
-                await send_to_all_bigusers(bot, text)
-
-            else:
-                if message_data['restrict']:
-                    result_text = "<b>Ограничение пользователя в отправке сообщений в группах.</b>\n"
-                    result_text += await restrict_user_in_groups(user_id, bot)
-                    log.info(f"[check_message_and_doit] Final restriction result for user {user_id}:\n{result_text}")
-                    result_text += (
-                        f"<i>💡 Для разбана пользователя воспользуйтесь командой – "
-                        f"<code>/unban {user_id}</code></i>\n"
-                    )
-                    await ban_user_in_db(user_id)
-                    log.info(f"[check_message_and_doit] User {user_id} added to ban database")
-
-                    text += (
-                        f"☑️ Проверка прошла через: <b>Регулярные выражения: {message_data['description']}</b>\n"
-                        f"🆔 Телеграмм ID пользователя: <code>{user_id}</code>\n\n"
-                        f"📝 Действия бота после обнаружения: <b>{result_text}</b>"
-                    )
-
-                    await send_to_all_bigusers(bot, text)
-                    log.info(f"[check_message_and_doit] Notification sent to bigusers about ban of user {user_id}")
-                else:
-                    await message.delete()
-                    log.info(f"[check_message_and_doit] Message {message.message_id} from {user_id} deleted in chat {message.chat.id}")
-
     except Exception as e:
-        log.exception(f"[check_message_and_doit] Error in check_message_and_doit for user {user_id}: {e}")
+        log.exception(f"[check_message_and_doit] Failed to check message from user {user_id}: {e}")
+        return
+
+    if not message_data["banned"]:
+        return
+
+    with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError):
+        await message.delete()
+    log.info(f"[check_message_and_doit] Message {message.message_id} from {user_id} deleted in chat {message.chat.id}")
+
+    if not message_data["restrict"]:
+        return
+
+    result_text = await restrict_user_in_groups(user_id, bot)
+    await ban_user_in_db(user_id)
+    log.info(f"[check_message_and_doit] User {user_id} restricted and added to the ban list")
+
+    text = "🕵🏻‍♂️ <b>Найдено сообщение для бана пользователя:</b>\n\n"
+    if message_data["type"] == "regex":
+        text += f"☑️ Сработало правило: <b>Регулярное выражение: {message_data['description']}</b>\n"
+    else:
+        text += (
+            f"☑️ Сработало правило: <b>Сообщение бана: {message_data['description']}</b>\n"
+            f"🆔 ID сообщения бана в базе данных: <code>{message_data['id']}</code>\n"
+        )
+    text += (
+        f"🆔 Telegram ID пользователя: <code>{user_id}</code>\n\n"
+        "📝 Действия бота: <b>сообщение удалено, пользователю запрещено писать в группах.</b>\n"
+        f"{result_text}"
+    )
+    if message_data["id"] is not None:
+        text += f"<i>💡 Посмотреть сообщение бана: <code>/get_msg {message_data['id']}</code></i>\n"
+    text += f"<i>💡 Разбанить пользователя: <code>/unban {user_id}</code></i>\n"
+
+    await send_to_all_bigusers(bot, text)

@@ -9,7 +9,7 @@ from datetime import datetime
 from app.db.methods.regexes import get_all_regex_rules, set_regex_rule_enabled, set_regex_rule_restrict
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.text import edit_text
 from app.utils.sticker import del_sticker
 
@@ -118,11 +118,10 @@ async def clb_regexes_help(query: CallbackQuery, state: FSMContext) -> None:
     await del_sticker(query, state)
 
     text = (
-        "Здесь у вас есть список всех регулярных выражений подключенных к боту. Включенные регулярки будут "
-        "проверяться в текстах. Если сообщение не нарушает правила (ограничение пользователя по сообщениям), "
-        "то они проверяются по включенным регуляркам. Вы можете также настроить каждую регулярку: сразу "
-        "ограничить пользователя нажав на самую правую кнопку переведя в 🟢 (запретить во всех группах "
-        "отправку сообщения) или просто удалить сообщение переведя в 🔴, если в тексте есть какой-нибудь паттерн. \n\n"
+        "Здесь список регулярных выражений бота. Если сообщение не совпало ни с одним сообщением бана, "
+        "его текст проверяется включёнными регулярками. Для каждой регулярки можно выбрать действие "
+        "правой кнопкой: 🟢 – удалить сообщение и запретить пользователю писать во всех группах, "
+        "🔴 – только удалить сообщение.\n\n"
         "+ <b>Telegram links</b> – Блокировка ссылок вида t.me/...\nПаттерн: <code>t\\.me\\/[a-zA-Z0-9_]+</code>\n"
         "+ <b>HTTP links</b> – Любые http/https ссылки\nПаттерн: <code>https?://\\S+</code>\n"
         "+ <b>Email</b> – Email-адреса\nПаттерн: <code>[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}</code>\n"

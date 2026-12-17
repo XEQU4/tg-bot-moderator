@@ -10,10 +10,10 @@ from app.db.methods.users import ban_user_in_db, get_all_banned_users_from_db
 from app.dispatcher import bot
 from app.filters.chat_filters import IsOwnerOrAdmin
 from app.handlers.admin.callback_users.clb_users import clb_users
-from app.keybords.admin_ikb import IKB
+from app.keyboards.admin_ikb import IKB
 from app.utils.fsm import UserAdd
 from app.utils.sticker import del_sticker
-from app.utils.user import restrict_user_in_groups
+from app.utils.user import is_privileged, restrict_user_in_groups
 
 router = Router()
 router.message.filter(IsOwnerOrAdmin())
@@ -30,8 +30,8 @@ async def clb_user_add(query: CallbackQuery, state: FSMContext) -> None:
     cancel_messages = data.get('cancel_messages', [])
 
     text = (
-        "👤 Отправьте телеграм ID пользователя для бана. Например:\n\n"
-        "6861486479"
+        "👤 Отправьте Telegram ID пользователя для бана. Например:\n\n"
+        "123456789"
     )
     markup = await IKB.user_add_menu()
 
@@ -71,6 +71,10 @@ async def msg_new_user_id(message: Message, state: FSMContext) -> None:
         log.warning(f"UserAdd | invalid numeric input | from={message.from_user.id} | value={message.text!r}")
         return await fail("⚠️ Нужно числовое значение!")
 
+    if is_privileged(user_id):
+        log.warning(f"UserAdd | attempt to ban owner/admin | user_id={user_id}")
+        return await fail("⚠️ Нельзя забанить владельца или админа бота!")
+
     # Try to fetch user
     try:
         user = await bot.get_chat(user_id)
@@ -96,8 +100,8 @@ async def msg_new_user_id(message: Message, state: FSMContext) -> None:
 
         if user_fetched:
             readable = (
-                "📌 Бот может получить данные данного пользователя.\n"
-                "Он будет сразу ограничен во всех группах и добавлен в базу данных.\n\n"
+                "📌 Бот видит этого пользователя.\n"
+                "Ему сразу запретят писать во всех группах, и он попадёт в базу.\n\n"
                 f"👤 Имя пользователя: {user_first_name}\n"
                 f"🆔 TG Идентификатор: <code>{user_id}</code>\n\n"
                 "Действие: 🪑 <b>Ожидание подтверждения...</b>"
@@ -133,15 +137,15 @@ async def msg_new_user_id(message: Message, state: FSMContext) -> None:
         log.info(f"UserAdd | user already in DB | id={user_id}")
 
         text = (
-            "📌 Пользователь уже находится в бане, поэтому он не может быть забанен.\n\n"
+            "📌 Пользователь уже в бане.\n\n"
             f"👤 Имя пользователя: {user_first_name}\n"
             f"🆔 TG Идентификатор: <code>{user_id}</code>\n\n"
             "Действие: ❌ <b>Отмена бана</b>\n"
             "Причина: <b>Пользователь уже находится в бане</b>"
         )
 
-        await message.delete()
-        await bot.delete_message(chat_id=message.chat.id, message_id=query_msg_id)
+        with contextlib.suppress(Exception):
+            await bot.delete_message(chat_id=message.chat.id, message_id=query_msg_id)
 
         for cancel_message in cancel_messages:
             with contextlib.suppress(Exception):

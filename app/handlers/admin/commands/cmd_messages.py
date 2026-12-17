@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 
 @router.message(Command(['get_msg']))
-@router.callback_query(F.data.startswith(f'get_banned_msg-'))
+@router.callback_query(F.data.startswith('get_banned_msg-'))
 async def cmd_get_msg(query_message: Message | CallbackQuery) -> None:
     if isinstance(query_message, CallbackQuery):
         callback: CallbackQuery = query_message
@@ -63,7 +63,7 @@ async def cmd_get_msg(query_message: Message | CallbackQuery) -> None:
     if banned_msg_data is None:
         log.warning(f"[HANDLER:get_msg] banned_msg_id={banned_msg_id} not found")
         return await message.answer(
-            "⚠️ <b>В базе данных бота нету сообщения бана с таким ID.</b>"
+            "⚠️ <b>В базе бота нет сообщения бана с таким ID.</b>"
         )
 
     log.info(f"[HANDLER:get_msg] Found banned_msg_id={banned_msg_id}, type={banned_msg_data['type']}")
@@ -73,7 +73,7 @@ async def cmd_get_msg(query_message: Message | CallbackQuery) -> None:
     text = (
         f"📝 <b>Данные сообщения бана:</b>\n\n"
         f"1. ID: <code>{banned_msg_id}</code>\n"
-        f"2. Телеграм ID автора: <code>{banned_msg_data['added_by']}</code>\n"
+        f"2. Telegram ID автора: <code>{banned_msg_data['added_by']}</code>\n"
         f"3. Дата добавления: <code>{banned_msg_data['created_at']}</code>\n"
         f"4. Тип сообщения бана: <code>{get_russian_msg_type(banned_msg_data['type'])}</code>\n"
         f"5. Тип проверки сообщений: <code>{get_russian_msg_match_type(banned_msg_data['match_type'])}</code>"
@@ -119,7 +119,7 @@ async def cmd_del_msg(message: Message) -> None:
     if banned_msg_data is None:
         log.warning(f"[HANDLER:del_msg] banned_msg_id={banned_msg_id} not found in DB")
         return await message.answer(
-            text="⚠️ <b>В базе данных бота нету сообщения бана с таким ID.</b>"
+            text="⚠️ <b>В базе бота нет сообщения бана с таким ID.</b>"
         )
 
     log.info(f"[HANDLER:del_msg] Deleting banned_msg_id={banned_msg_id}")
