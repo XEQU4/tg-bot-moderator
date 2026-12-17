@@ -13,6 +13,20 @@ Telegram-бот, который модерирует сразу нескольк
 
 Сделан на заказ на aiogram 3 с PostgreSQL и Redis.
 
+## Скриншоты
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" width="49%" alt="Меню владельца">
+  <img src="docs/screenshots/regex.png" width="49%" alt="Регулярные выражения">
+</p>
+<p align="center"><sub>Меню владельца · регулярки: вкл/выкл и мгновенный бан</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/ban-report.png" width="49%" alt="Отчёт о бане и разбан">
+  <img src="docs/screenshots/banned-content.png" width="49%" alt="Сохранённые сообщения бана">
+</p>
+<p align="center"><sub>Отчёт о бане по группам и /unban · сохранённые сообщения бана</sub></p>
+
 ## Возможности
 
 - **Бан по примеру.** Отправь или перешли боту сообщение и выбери, что банить. Любой, кто потом отправит такой же контент в подключённую группу, получит бан:

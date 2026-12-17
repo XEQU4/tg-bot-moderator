@@ -13,6 +13,20 @@ A Telegram bot that moderates several groups at once. Admins teach it what to ba
 
 Built as a commissioned project on aiogram 3 with PostgreSQL and Redis.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" width="49%" alt="Owner menu">
+  <img src="docs/screenshots/regex.png" width="49%" alt="Regex filters">
+</p>
+<p align="center"><sub>Owner menu · regex filters: on/off and instant ban</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/ban-report.png" width="49%" alt="Ban report and unban">
+  <img src="docs/screenshots/banned-content.png" width="49%" alt="Saved ban examples">
+</p>
+<p align="center"><sub>Ban report with groups and /unban · saved ban examples</sub></p>
+
 ## Features
 
 - **Ban messages by example.** Send or forward a message to the bot and choose what to ban. Anyone who later posts the same content in a connected group is banned:
