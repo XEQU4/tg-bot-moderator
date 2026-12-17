@@ -15,6 +15,7 @@ from app.config import config
 from app.db.methods.messages import is_message_banned
 from app.db.methods.users import ban_user_in_db, is_user_banned
 from app.db.methods.groups import get_all_group_ids_from_db
+from app.utils.history import delete_recent_messages
 from app.utils.notify import send_to_all_bigusers
 
 log = logging.getLogger(__name__)
@@ -60,6 +61,12 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     log.info(f"[restrict_user_in_groups] Started restricting user {user_id} in all groups")
     group_ids = await get_all_group_ids_from_db()
+
+    try:
+        deleted = await delete_recent_messages(user_id, bot)
+    except Exception as e:
+        log.exception(f"[restrict_user_in_groups] Failed to delete recent messages of {user_id}: {e}")
+        deleted = 0
 
     succeeded = []
     failed = []
@@ -110,7 +117,8 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     return_text = (
         f"Отчёт об ограничении пользователя <code>{user_id}</code>:\n"
-        f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n\n"
+        f"<b>🟢 Успешно: {len(succeeded)}, 🔴 Ошибок: {len(failed)}</b>\n"
+        f"🗑 Удалено сообщений пользователя за последние 48 часов: <b>{deleted}</b>\n\n"
     )
 
     log.info(

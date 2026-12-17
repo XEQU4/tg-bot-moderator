@@ -15,12 +15,12 @@ Built as a commissioned project on aiogram 3 with PostgreSQL and Redis.
 
 ## Features
 
-- **Ban messages by example.** Send or forward a message to the bot and choose what to ban:
-  - a photo, video, sticker, GIF, voice message or document (matched by the file itself, even when re-uploaded by someone else);
+- **Ban messages by example.** Send or forward a message to the bot and choose what to ban. Anyone who later posts the same content in a connected group is banned:
+  - a photo, video, sticker, GIF, voice message or document. The file itself is compared, so the same file sent from different accounts is caught; a different file (a sticker from another pack, a re-encoded video) has to be added separately;
   - text: an exact match, or the text as part of a message;
   - every link in the message.
 - **Regex filters** for Telegram links, any URLs, e-mails, phone numbers, crypto wallets and social network links. Each one can be turned on or off, and can either just delete the message or also mute the sender.
-- **One ban list for all groups.** A banned user is muted everywhere at once, and the messages they still manage to send are deleted.
+- **One ban list for all groups.** A banned user is muted everywhere at once, and their messages from the last 48 hours are deleted in every group (Telegram does not let bots delete older messages). Anything they still manage to send later is deleted too.
 - **Edited messages are checked too**, so a clean message cannot be edited into spam later.
 - The owner, bot admins and the group's own admins are never moderated.
 - **Inline admin menu** with paginated lists of banned users, ban messages, regexes, groups and (for the owner) bot admins, with confirmation for every change.
@@ -101,7 +101,7 @@ app/
 ├── middlewares/       # update logging
 ├── redis/             # FSM storage
 ├── scheduler/         # startup job: admin sync and command menu
-└── utils/             # message parsing, moderation actions, notifications
+└── utils/             # message parsing, moderation actions, 48-hour history, notifications
 tests/                 # unit tests (no Telegram, database or Redis needed)
 ```
 
