@@ -18,14 +18,18 @@ log = logging.getLogger(__name__)
 @router.edited_message()
 async def group_message_handler(message: Message):
     bot = message.bot
-    user_id = message.from_user.id if message.from_user else None
+    sender = message.sender_chat
 
-    if not user_id:
-        return
-
-    # Bots, anonymous admins and channel posts are not moderated
-    if message.from_user.is_bot or message.sender_chat:
-        return
+    if sender:
+        # Anonymous admins write on behalf of the group itself; posts of the linked channel come as
+        # automatic forwards. Anyone else writing "as a channel" is moderated like a regular member.
+        if sender.id == message.chat.id or message.is_automatic_forward:
+            return
+        user_id = sender.id
+    else:
+        if not message.from_user or message.from_user.is_bot:
+            return
+        user_id = message.from_user.id
 
     # Remember the message so it can be deleted if the user gets banned within 48 hours
     try:

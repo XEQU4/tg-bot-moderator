@@ -21,6 +21,38 @@ from app.utils.notify import send_to_all_bigusers
 log = logging.getLogger(__name__)
 
 MUTED = ChatPermissions(can_send_messages=False)
+UNMUTED = ChatPermissions(
+    can_send_messages=True,
+    can_send_audios=True,
+    can_send_documents=True,
+    can_send_photos=True,
+    can_send_videos=True,
+    can_send_video_notes=True,
+    can_send_voice_notes=True,
+    can_send_polls=True,
+    can_send_other_messages=True,
+    can_add_web_page_previews=True,
+)
+
+
+def is_channel(sender_id: int) -> bool:
+    """Channels (people writing "as a channel") have negative IDs; users have positive ones."""
+    return sender_id < 0
+
+
+async def mute(bot: Bot, chat_id: int, sender_id: int) -> None:
+    """A user is forbidden to write; a channel is banned from writing on its behalf in the chat."""
+    if is_channel(sender_id):
+        await bot.ban_chat_sender_chat(chat_id=chat_id, sender_chat_id=sender_id)
+    else:
+        await bot.restrict_chat_member(chat_id=chat_id, user_id=sender_id, permissions=MUTED)
+
+
+async def unmute(bot: Bot, chat_id: int, sender_id: int) -> None:
+    if is_channel(sender_id):
+        await bot.unban_chat_sender_chat(chat_id=chat_id, sender_chat_id=sender_id)
+    else:
+        await bot.restrict_chat_member(chat_id=chat_id, user_id=sender_id, permissions=UNMUTED)
 
 
 def is_privileged(user_id: int) -> bool:
@@ -31,7 +63,7 @@ def is_privileged(user_id: int) -> bool:
 async def restrict_in_chat(bot: Bot, chat_id: int, user_id: int) -> None:
     """Mutes the user in one chat, ignoring chats where the bot can no longer do it."""
     with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError):
-        await bot.restrict_chat_member(chat_id=chat_id, user_id=user_id, permissions=MUTED)
+        await mute(bot, chat_id, user_id)
 
 
 async def _with_retry(method, **kwargs):
@@ -73,7 +105,7 @@ async def restrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     for group_id in group_ids:
         try:
-            await _with_retry(bot.restrict_chat_member, chat_id=group_id, user_id=user_id, permissions=MUTED)
+            await _with_retry(mute, bot=bot, chat_id=group_id, sender_id=user_id)
 
             log.info(f"[restrict_user_in_groups] User {user_id} successfully restricted in group {group_id}")
             succeeded.append(group_id)
@@ -174,23 +206,7 @@ async def unrestrict_user_in_groups(user_id: int, bot: Bot) -> str:
 
     for group_id in group_ids:
         try:
-            await _with_retry(
-                bot.restrict_chat_member,
-                chat_id=group_id,
-                user_id=user_id,
-                permissions=ChatPermissions(
-                    can_send_messages=True,
-                    can_send_audios=True,
-                    can_send_documents=True,
-                    can_send_photos=True,
-                    can_send_videos=True,
-                    can_send_video_notes=True,
-                    can_send_voice_notes=True,
-                    can_send_polls=True,
-                    can_send_other_messages=True,
-                    can_add_web_page_previews=True,
-                )
-            )
+            await _with_retry(unmute, bot=bot, chat_id=group_id, sender_id=user_id)
 
             log.info(f"[unrestrict_user_in_groups] User {user_id} successfully unrestricted in group {group_id}")
             succeeded.append(group_id)
@@ -319,11 +335,17 @@ async def check_message_and_doit(user_id: int, bot: Bot, message: Message):
             f"☑️ Сработало правило: <b>Сообщение бана: {message_data['description']}</b>\n"
             f"🆔 ID сообщения бана в базе данных: <code>{message_data['id']}</code>\n"
         )
-    text += (
-        f"🆔 Telegram ID пользователя: <code>{user_id}</code>\n\n"
-        "📝 Действия бота: <b>сообщение удалено, пользователю запрещено писать в группах.</b>\n"
-        f"{result_text}"
-    )
+    if is_channel(user_id):
+        text += (
+            f"📢 Писали от имени канала, ID канала: <code>{user_id}</code>\n\n"
+            "📝 Действия бота: <b>сообщение удалено, от имени этого канала больше нельзя писать в группах.</b>\n"
+        )
+    else:
+        text += (
+            f"🆔 Telegram ID пользователя: <code>{user_id}</code>\n\n"
+            "📝 Действия бота: <b>сообщение удалено, пользователю запрещено писать в группах.</b>\n"
+        )
+    text += result_text
     if message_data["id"] is not None:
         text += f"<i>💡 Посмотреть сообщение бана: <code>/get_msg {message_data['id']}</code></i>\n"
     text += f"<i>💡 Разбанить пользователя: <code>/unban {user_id}</code></i>\n"
